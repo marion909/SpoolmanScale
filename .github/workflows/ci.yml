@@ -4,6 +4,7 @@ name: CI
 # this project as a script, and a firmware build. The release itself stays
 # in build-all-boards.yml and runs on a tag push only.
 on:
+  workflow_dispatch:
   push:
     branches: [dev, main, 'feature/**', 'fix/**', 'feat/**']
     paths-ignore: ['manifest.json', 'index.html', 'version.json', 'webflasher/**', 'images/**', '*.md']
