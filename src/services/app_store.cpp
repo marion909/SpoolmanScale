@@ -411,7 +411,7 @@ static int scanTag(JsonVariantConst in, JsonDocument* answer) {
 }
 
 int appStoreRequest(const char* method, const char* path_in, const char* body,
-                    JsonDocument* answer, int* total, JsonDocument* filter) {
+                    JsonDocument* answer, JsonDocument* filter) {
   if (!appStoreInit()) return 503;
   Guard g;
   if (!g.held) return 503;
@@ -451,7 +451,7 @@ int appStoreRequest(const char* method, const char* path_in, const char* body,
   if (path == "field/spool" && m == "GET") { if (answer) answer->to<JsonArray>(); return 200; }
   if (path.startsWith("field/")) return 200;   // nothing to create, nothing to lose
   if (path == "setting/base_url") return 404;
-  if (path == "spool" && m == "GET") return listSpools(query, answer, total, filter);
+  if (path == "spool" && m == "GET") return listSpools(query, answer, nullptr, filter);
   if (path == "spool" && m == "POST") return 501;   // the app owns the catalogue
 
   // -- /spool/{id}[/tag[/uid] | /measure]

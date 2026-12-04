@@ -43,10 +43,9 @@ bool appStoreInit();
 // "/api/v1/spool?allow_archived=false". Returns the HTTP code a Spoolman
 // would have answered with. A JSON answer, when there is one, goes to
 // `answer`; `filter` is applied to each stored spool the way a filter on
-// deserializeJson() would. `total` receives the X-Total-Count of a list.
+// deserializeJson() would.
 int appStoreRequest(const char* method, const char* path, const char* body,
-                    JsonDocument* answer, int* total = nullptr,
-                    JsonDocument* filter = nullptr);
+                    JsonDocument* answer, JsonDocument* filter = nullptr);
 
 // Active spools and the highest id among them, for the inventory stamp.
 int appStoreActiveCount(int* out_witness_id);

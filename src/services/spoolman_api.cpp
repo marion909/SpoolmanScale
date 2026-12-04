@@ -143,7 +143,7 @@ static int getJson(const String& url, JsonDocument& doc, uint32_t timeout_ms,
                    JsonDocument* filter, DeserializationError* out_err) {
   if (out_err) *out_err = DeserializationError::Ok;
   if (isAppUrl(url)) {
-    const int c = appStoreRequest("GET", appPath(url), nullptr, &doc, nullptr, filter);
+    const int c = appStoreRequest("GET", appPath(url), nullptr, &doc, filter);
     return c;
   }
 
