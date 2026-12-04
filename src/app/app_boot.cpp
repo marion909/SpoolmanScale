@@ -19,6 +19,7 @@
 #include "hardware/scale.h"
 #include "hardware/sd_logger.h"
 #include "services/app_settings.h"
+#include "services/app_store.h"
 #include "services/backend.h"
 #include "services/backend_api.h"
 #include "services/breadcrumb.h"
@@ -164,6 +165,9 @@ void appSetup() {
   // so the line lands in the log, and well before the first backend_api call
   // in wifiConnect(). Logs only whether tokens are present, never their values.
   backendLoadSettings();
+  // The inventory the phone app pushed; mounted at boot so that the first
+  // lookup after power-up does not pay for it.
+  appStoreInit();
 
   displayHardwareBegin(resetActivityTimer);
   // The palette, before anything is drawn: every UI_COL_* is read when an
