@@ -54,6 +54,11 @@ jobs:
           python -m venv ~/.platformio/penv
           ~/.platformio/penv/bin/pip install --quiet pioarduino==6.2.0
       - name: Build ${{ matrix.env }}
+        # Compiled objects by content, inside the cached .pio: a file that did
+        # not change is taken from here even when the build folder starts
+        # empty. Set here, not in platformio.ini, whose hash is the cache key.
+        env:
+          PLATFORMIO_BUILD_CACHE_DIR: ${{ github.workspace }}/.pio/objcache
         run: pio run -e ${{ matrix.env }}
       - name: Refuse a binary an installed device could not take
         # Installs since v0.8.0 get 6 MB app slots (partitions.csv). Since
