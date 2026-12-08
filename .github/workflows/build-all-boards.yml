@@ -21,11 +21,18 @@ jobs:
           # The whole toolchain, the core rebuilt with this project's IDF
           # options, and the build folder: restored, a build only compiles
           # what changed. Without them every run downloaded about 1 GB and
-          # rebuilt the core, 7 of its 11 minutes.
+          # rebuilt the core, 7 of its 11 minutes. The platform marks
+          # a finished core build in sdkconfig.defaults (first line, a hash of
+          # custom_sdkconfig) in the project folder: without it every run
+          # reinstalled and recompiled the IDF libs, 9 of 11 minutes.
           path: |
             ~/.cache/pip
             ~/.platformio
             .pio
+            sdkconfig.defaults
+            sdkconfig.*
+            managed_components
+            .dummy
           key: ${{ runner.os }}-pio2-${{ hashFiles('platformio.ini', 'partitions.csv', 'src/lv_conf.h') }}-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-pio2-${{ hashFiles('platformio.ini', 'partitions.csv', 'src/lv_conf.h') }}-
