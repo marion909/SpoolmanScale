@@ -28,7 +28,7 @@ struct LangRow { const char *name; uint8_t lang; };
 static const LangRow LANG_ROWS[] = {
   { "English",  LANG_EN },
   { "Deutsch",  LANG_DE },
-  { "Français", LANG_FR },
+  { "Čeština", LANG_CS },
 };
 static_assert(sizeof(LANG_ROWS) / sizeof(LANG_ROWS[0]) == LANG_COUNT,
               "LANG_ROWS is out of step with enum Lang");
@@ -47,7 +47,7 @@ static_assert(sizeof(LANG_ROWS) / sizeof(LANG_ROWS[0]) == LANG_COUNT,
 // built in the old language, so a restart is the only clean switch. The time
 // zone is asked on the next screen, which already speaks the new language.
 static void onLanguagePicked(lv_event_t *e) {
-  static const char *const LANG_TAG[] = { "DE", "EN", "FR" };
+  static const char *const LANG_TAG[] = { "DE", "EN", "CS" };
   static_assert(sizeof(LANG_TAG) / sizeof(LANG_TAG[0]) == LANG_COUNT,
                 "LANG_TAG is out of step with enum Lang");
   const uint8_t lang = (uint8_t)(intptr_t)lv_obj_get_user_data(lv_event_get_target(e));

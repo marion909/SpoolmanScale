@@ -10,7 +10,9 @@
 
 // LANG_COUNT is the sentinel loadPrefs() clamps against: the NVS byte is not
 // trustworthy, and an out-of-range value would index a column that is not there.
-enum Lang { LANG_DE = 0, LANG_EN = 1, LANG_FR = 2, LANG_COUNT };
+// The same three languages as the Anycubic NFC app. Czech took French's
+// place in the App Edition, at the same stored value.
+enum Lang { LANG_DE = 0, LANG_EN = 1, LANG_CS = 2, LANG_COUNT };
 extern Lang g_lang;
 
 // Date format, the NVS byte "date_fmt". Unknown values read as DD.MM.YYYY.
@@ -1087,7 +1089,7 @@ StringID tagWriteResultString(uint8_t code);
 // written with German and English only still compiles into the three-column
 // table - C pads the missing cell with nullptr - and a %s handed nullptr
 // restarts this board rather than printing "(null)". Falling back keeps such a
-// row readable until its French is added.
+// row readable until its Czech is added.
 static inline const char* langText(int id) {
   const char* s = STRINGS[id][g_lang];
   return s ? s : STRINGS[id][LANG_EN];

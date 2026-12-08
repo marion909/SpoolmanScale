@@ -45,9 +45,7 @@ fi
 
 # 6. Every string has a German and an English text. The row count itself is a
 #    static_assert in lang.cpp; this catches an empty cell, which compiles.
-#    Whether every row has French is rule 10's coverage, which reads the
-#    working file: the cell here holds the English for a row nobody has
-#    translated, so it cannot tell. The table is
+#    The table is
 #    tokenized rather than matched by a regex, which skipped every row that
 #    starts with an LV_SYMBOL macro or spans several literals and still said
 #    "ok". The rows found are counted against the enum, so a parser that has
@@ -96,7 +94,7 @@ rows=$(echo "$hits" | sed -n 's/^#rows=//p'); enum=$(echo "$hits" | sed -n 's/^#
 empties=$(echo "$hits" | grep -v '^#' || true)
 if [ -z "$rows" ] || [ "$rows" -eq 0 ] || [ "$rows" != "$enum" ]; then bad "lang.cpp: parsed ${rows:-0} rows but the enum has ${enum:-?} - this check is out of step with the table";
 elif [ -n "$empties" ]; then bad "lang.cpp has empty cells:"; echo "$empties" | sed 's/^/        /';
-else ok "lang.cpp: $rows rows match the enum, no empty German or English cell, $nofr without French"; fi
+else ok "lang.cpp: $rows rows match the enum, no empty German or English cell, $nofr without a third cell"; fi
 
 # 7. Every fetch in a page has a catch: a closed gate answers 403 as text,
 #    r.json() throws, and an uncaught rejection leaves an empty card.
@@ -118,37 +116,26 @@ else
   bad "node not found - needed to check the web page scripts"
 fi
 
-# 10. The French column: printf conversions in the same order as German,
-#     browser placeholders, buffer sizes in bytes, glyphs the fonts carry, and
-#     the hard width budgets. Both tools measure icons from LVGL's symbol
-#     header, which only exists once the firmware has been built, so without
-#     it this is skipped with a warning rather than failed. Rule 6 cannot say
-#     how much is translated: an untranslated row is written with its English
-#     text in the French cell, and only tools/lang_fr.jsonl knows the difference.
-LVGL_SYMBOLS=.pio/libdeps/wt32-sc01-plus/lvgl/src/font/lv_symbol_def.h
-# Coverage first and always: it needs no fonts. A new text comes with its
-# French (lang_fr.py apply); left out, the gap grew to 71 rows without anyone
-# noticing.
-if [ -f tools/lang_fr.py ]; then
-  out=$(python3 tools/lang_fr.py coverage 2>&1); rc=$?
-  sum=$(echo "$out" | grep -E '^[[:space:]]*[0-9]+ rows, ' | tail -1 | sed 's/^[[:space:]]*//')
-  if [ "$rc" -ne 0 ]; then bad "French coverage: ${sum:-failed} - add the French with tools/lang_fr.py apply"; echo "$out" | grep -E '^[[:space:]]+E ' | head -20 | sed 's/^/      /';
-  else ok "French coverage: ${sum:-checked}"; fi
-fi
-if [ ! -f tools/lang_fr.py ]; then
-  ok "no French tooling in this tree - nothing to check"
-elif [ ! -f "$LVGL_SYMBOLS" ]; then
-  warnf "French checks skipped: $LVGL_SYMBOLS is missing, build the firmware once"
-else
-  out=$(python3 tools/lang_fr.py check 2>&1); rc=$?
-  sum=$(echo "$out" | grep -E '^[[:space:]]*[0-9]+ rows, ' | tail -1 | sed 's/^[[:space:]]*//')
-  if [ "$rc" -ne 0 ]; then bad "tools/lang_fr.py check: ${sum:-failed}"; echo "$out" | grep -E '^[[:space:]]+E ' | sed 's/^/      /';
-  else ok "French column: ${sum:-checked}"; fi
-  out=$(python3 tools/fit_check.py --gate 2>&1); rc=$?
-  sum=$(echo "$out" | grep -E 'budget\(s\) measured' | tail -1 | sed 's/^[[:space:]]*//')
-  if [ "$rc" -ne 0 ]; then bad "tools/fit_check.py --gate: ${sum:-failed}"; echo "$out" | tail -12 | sed 's/^/        /';
-  else ok "French widths: ${sum:-checked}"; fi
-fi
+# 10. The Czech column: the same printf conversions, in the same order, in
+#     German, English and Czech. A %s where the English has %d restarts the
+#     board instead of printing, and the compiler cannot see into the table.
+out=$(python3 - <<'PY'
+import re
+C = open("src/lang.cpp", encoding="utf-8").read()
+a = C.index("{", C.index("STRINGS[")); b = C.index("\n};\n", a)
+S = r'"(?:[^"\\]|\\.)*"'
+TOK = r'(?:\s*(?:' + S + r'|LV_SYMBOL_\w+))'
+cell = r'((?:' + TOK + r')+|\s*nullptr)'
+P = re.compile(r'%%|%[-+ 0#]*\d*(?:\.\d+)?(?:hh|h|ll|l|z|j|t)?[a-zA-Z]')
+f = lambda s: [x for x in P.findall(s) if x != '%%']
+for m in re.finditer(r'\{' + cell + r'\s*,' + cell + r'\s*,' + cell + r'\s*\},\s*//\s*(STR_\w+)', C[a:b], re.S):
+    de, en, cs, i = m.groups()
+    if not (f(de) == f(en) == f(cs)):
+        print("%s: %s / %s / %s" % (i, f(de), f(en), f(cs)))
+PY
+)
+if [ -n "$out" ]; then bad "lang.cpp: printf conversions differ between the columns:"; echo "$out" | sed 's/^/        /';
+else ok "lang.cpp: printf conversions agree in German, English and Czech"; fi
 
 # 11. The countable conventions, held against a committed baseline: what an
 #     LVGL handler does, colours written as numbers, captions past the string

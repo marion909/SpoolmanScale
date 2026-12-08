@@ -159,9 +159,9 @@ void showLanguageScreen() {
   // 10 px gaps, so (480 - 16 - 20) / 3 = 148. Nothing below y = 42 of the
   // body moves, which matters - the time zone row already ends at 254 of 272. The labels
   // lose their "DE " / "EN " prefix to make room; "Deutsch" measures 69 px at
-  // this font, "Français" 68, so 148 is comfortable.
+  // this font, "Čeština" about 64, so 148 is comfortable.
   const int LB_W = 148, LB_H = 52, LB_Y0 = 42;
-  const int LB_X_DE = 8, LB_X_EN = 166, LB_X_FR = 324;
+  const int LB_X_DE = 8, LB_X_EN = 166, LB_X_CS = 324;
 
   lv_obj_t *btn_de = lv_btn_create(body);
   lv_obj_set_size(btn_de, LB_W, LB_H);
@@ -195,21 +195,21 @@ void showLanguageScreen() {
     showRebootPopup(commitLanguageChoice);
   }, LV_EVENT_CLICKED, NULL);
 
-  // The cedilla comes from the Latin-1 supplement reached through the font's
-  // fallback, so this label needs src/fonts/lv_font_fr_supp_16.c to be present.
-  lv_obj_t *btn_fr = lv_btn_create(body);
-  lv_obj_set_size(btn_fr, LB_W, LB_H);
-  lv_obj_set_pos(btn_fr, LB_X_FR, LB_Y0);
-  bool fr_active = (g_lang == LANG_FR);
-  lv_obj_set_style_radius(btn_fr, 10, 0);
-  lv_obj_t *lbl_fr = lv_label_create(btn_fr);
-  lv_label_set_text(lbl_fr, "Français");
-  lv_obj_set_style_text_font(lbl_fr, &lv_font_montserrat_ext_16, 0);
-  lv_obj_center(lbl_fr);
-  uiSegmentLook(btn_fr, fr_active ? SEG_PICKED : SEG_OFF);
-  lv_obj_add_event_cb(btn_fr, [](lv_event_t *e){
+  // The hacek and the c-caron come from the Latin supplement reached through
+  // the font's fallback (src/fonts/lv_font_latin_supp_16.c).
+  lv_obj_t *btn_cs = lv_btn_create(body);
+  lv_obj_set_size(btn_cs, LB_W, LB_H);
+  lv_obj_set_pos(btn_cs, LB_X_CS, LB_Y0);
+  bool cs_active = (g_lang == LANG_CS);
+  lv_obj_set_style_radius(btn_cs, 10, 0);
+  lv_obj_t *lbl_cs = lv_label_create(btn_cs);
+  lv_label_set_text(lbl_cs, "Čeština");
+  lv_obj_set_style_text_font(lbl_cs, &lv_font_montserrat_ext_16, 0);
+  lv_obj_center(lbl_cs);
+  uiSegmentLook(btn_cs, cs_active ? SEG_PICKED : SEG_OFF);
+  lv_obj_add_event_cb(btn_cs, [](lv_event_t *e){
     s_pick_lang = 2; s_pick_date = -1;
-    Serial.println("Language: French -> Reboot");
+    Serial.println("Language: Czech -> Reboot");
     showRebootPopup(commitLanguageChoice);
   }, LV_EVENT_CLICKED, NULL);
 
