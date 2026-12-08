@@ -1,9 +1,9 @@
 {
-  "stable": "v0.8.3",
-  "stable_sha256": "248243c60e75f4333043ca24ea01142764acc0cd4e131a1376f2c2f35724abbe",
-  "prerelease": "v0.9.0-beta.1",
-  "prerelease_sha256": "ff7e8207380cdc6405cccc03d7ca3eca7cad05d0397b66e04c18c67cb29fc780",
-  "url": "https://github.com/Niko11111/SpoolmanScale/releases/latest",
-  "prerelease_size": 4077504,
-  "stable_size": 3654080
+  "stable": "v1.0.0-app",
+  "stable_sha256": "54a6b92983ae8187682620f81bb42d3800a01ddd01724232b7d3586790590506",
+  "prerelease": "v1.0.0-app",
+  "prerelease_sha256": "54a6b92983ae8187682620f81bb42d3800a01ddd01724232b7d3586790590506",
+  "url": "https://github.com/marion909/SpoolmanScale/releases/latest",
+  "prerelease_size": 3466240,
+  "stable_size": 3466240
 }
