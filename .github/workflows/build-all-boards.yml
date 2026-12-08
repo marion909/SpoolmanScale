@@ -147,7 +147,7 @@ jobs:
           # produced "v0.6.3-beta.14.13"; without making "-beta" itself optional
           # the line would stop matching for good after the first suffix-free
           # release and index.html would freeze at that version.
-          sed -i -E "s/Firmware v[0-9]+\.[0-9]+\.[0-9]+(-beta(\.[0-9]+)?)?/Firmware $VERSION/" index.html
+          sed -i -E "s/Firmware v[0-9]+\.[0-9]+\.[0-9]+(-(beta(\.[0-9]+)?|app))?/Firmware $VERSION/" index.html
       - name: Update version.json
         run: |
           # Read by the firmware's background update check. Deliberately a
@@ -177,7 +177,7 @@ jobs:
               "stable_sha256": "",
               "prerelease": "",
               "prerelease_sha256": "",
-              "url": "https://github.com/Niko11111/SpoolmanScale/releases/latest",
+              "url": "https://github.com/marion909/SpoolmanScale/releases/latest",
           }
           try:
               with open("version.json") as f:
@@ -245,7 +245,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: SpoolmanScale ${{ steps.version.outputs.version }}
+          name: SpoolmanScale App Edition ${{ steps.version.outputs.version }}
           # Only internal builds carrying a beta counter are pre-releases.
           # A public tag has to become the real "latest", because the update
           # button downloads from releases/latest/download/ and that path skips

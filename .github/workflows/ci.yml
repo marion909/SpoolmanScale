@@ -5,7 +5,7 @@ name: CI
 # in build-all-boards.yml and runs on a tag push only.
 on:
   push:
-    branches: [dev, main, 'feature/**', 'fix/**', 'feat/**']
+    branches: [dev, main, app-edition, 'feature/**', 'fix/**', 'feat/**']
     paths-ignore: ['manifest.json', 'index.html', 'version.json', 'webflasher/**', 'images/**', '*.md']
   pull_request:
     paths-ignore: ['manifest.json', 'index.html', 'version.json', 'webflasher/**', 'images/**', '*.md']

@@ -245,7 +245,7 @@ String webShellLinks() {
   h.reserve(2600);
   h += F(
     "<div class='links'>"
-    "<a href='https://github.com/Niko11111/SpoolmanScale' target='_blank' rel='noopener'>"
+    "<a href='https://github.com/marion909/SpoolmanScale' target='_blank' rel='noopener'>"
     SVG_OPEN
     "M12 .5C5.37.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58"
     "v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75."
@@ -266,7 +266,7 @@ String webShellLinks() {
   // The name leaves the label on wide screens, so it stays reachable on hover.
   h += F("</span><span class='sm'>Ko-fi</span></a>"
 
-    "<a href='https://discord.gg/K3KmKnrWhP' target='_blank' rel='noopener'>"
+    "<a href='https://discord.gg/fV4xYhzwpV' target='_blank' rel='noopener'>"
     SVG_OPEN
     "M20.3 4.4a19.8 19.8 0 00-4.9-1.5l-.6 1.2a18.3 18.3 0 00-5.5 0l-.6-1.2a19.7 "
     "19.7 0 00-4.9 1.5C.5 9 -.3 13.6.1 18a19.9 19.9 0 006 3l1.2-2a13.1 13.1 0 01"

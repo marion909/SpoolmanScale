@@ -6,7 +6,19 @@
 </picture>
 </div>
 
-# SpoolmanScale
+# SpoolmanScale – App Edition
+
+> [!NOTE]
+> **This is the App Edition**, a fork of [Niko11111/SpoolmanScale](https://github.com/Niko11111/SpoolmanScale) made for the [Anycubic NFC](https://anycubic-nfc.neuhauser.cloud/) app. The scale keeps its inventory in sync with the app over your WiFi; no server is needed. Spoolman stays available as a backend. Label printers, drying/climate and the FilaMan/BamBuddy backends are removed in this edition.
+>
+> - Web flasher: [marion909.github.io/SpoolmanScale](https://marion909.github.io/SpoolmanScale/)
+> - Releases and OTA updates come from [this fork](https://github.com/marion909/SpoolmanScale/releases); versions are named `vX.Y.Z-app`.
+> - Questions about the App Edition: [Anycubic NFC Discord](https://discord.gg/fV4xYhzwpV). Hardware, build and the original firmware: Niko's [documentation](https://niko11111.github.io/SpoolmanScale-Docs/).
+>
+> All credit for the scale, its hardware and the original firmware goes to Niko11111 (GPLv3). Support his work on [Ko-fi](https://ko-fi.com/formfollowsfunction).
+>
+> The text below is the original README and describes the full upstream firmware.
+
 
 ### *One Scale to rule them all.*
 

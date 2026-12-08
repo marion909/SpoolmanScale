@@ -1,6 +1,6 @@
 #pragma once
 
-#define FW_VERSION "v0.9.0"
+#define FW_VERSION "v1.0.0-app"
 #define DONATION_URL "ko-fi.com/formfollowsfunction"
 
 // Backlight PWM duty on GPIO45, 8 bit, straight through to LovyanGFX. Not a
@@ -71,7 +71,7 @@
 // the old table, a downgrade. Set to 1 in the release commit and leave it.
 #define FLASHER_HAS_CURRENT_LAYOUT  1
 // The public web flasher, where the hint sends a device on the old layout.
-#define FLASHER_URL "https://niko11111.github.io/SpoolmanScale/"
+#define FLASHER_URL "https://marion909.github.io/SpoolmanScale/"
 // The manual. A German page lives under de/, the English one at the root.
 #define DOCS_URL "https://niko11111.github.io/SpoolmanScale-Docs/"
 // The project's website. Its label printer wish list takes ?fw= with the
