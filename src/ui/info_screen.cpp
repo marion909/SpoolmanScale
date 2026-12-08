@@ -50,7 +50,7 @@ static constexpr int INFO_X0         = 12;
 static constexpr int INFO_TILE_GAP   = 12;
 static constexpr int INFO_TILE_W     = (480 - 2 * INFO_X0 - INFO_TILE_GAP) / 2;
 static constexpr int INFO_TILE_H     = 60;
-static constexpr int INFO_DOCS_Y     = 90;
+static constexpr int INFO_DOCS_Y     = 96;
 static constexpr int INFO_ROW_STEP   = INFO_TILE_H + 8;
 static constexpr int INFO_DISC_D     = 34;
 static constexpr int INFO_TEXT_X     = 56;   // the name and its line, right of the disc
@@ -285,7 +285,8 @@ static void infoTile(lv_obj_t* parent, int x, int y, int w, int idx, int sub_id)
   }, LV_EVENT_CLICKED, (void*)(intptr_t)idx);
 }
 
-// "SpoolmanScale" and the version in a green chip, centred as a pair.
+// The product and the version in a chip, centred as a pair, and under it whose
+// firmware this is built on.
 static void infoVersionLine(lv_obj_t* parent) {
   lv_obj_t* row = lv_obj_create(parent);
   lv_obj_remove_style_all(row);
@@ -293,7 +294,7 @@ static void infoVersionLine(lv_obj_t* parent) {
   lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
   lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
   lv_obj_set_style_pad_column(row, 8, 0);
-  lv_obj_align(row, LV_ALIGN_TOP_MID, 0, 58);
+  lv_obj_align(row, LV_ALIGN_TOP_MID, 0, 50);
   lv_obj_clear_flag(row, LV_OBJ_FLAG_CLICKABLE);
 
   label(row, T(STR_INFO_PRODUCT), UI_FONT_SMALL, UI_COL_INK);
@@ -303,6 +304,9 @@ static void infoVersionLine(lv_obj_t* parent) {
   lv_obj_set_style_radius(chip, LV_RADIUS_CIRCLE, 0);
   lv_obj_set_style_pad_hor(chip, 9, 0);
   lv_obj_set_style_pad_ver(chip, 3, 0);
+
+  lv_obj_t* credit = label(parent, T(STR_INFO_CREDIT), UI_FONT_CAPTION, UI_COL_INK_SOFT);
+  lv_obj_align(credit, LV_ALIGN_TOP_MID, 0, 75);
 }
 
 void showInfoScreen() {
@@ -336,10 +340,8 @@ void showInfoScreen() {
   infoTile(scr_info, INFO_X0, y2, INFO_TILE_W, 2, STR_INFO_SUB_DISCORD);
   infoTile(scr_info, x1,      y2, INFO_TILE_W, 3, STR_INFO_SUB_MAKER);
 
-  // The disclaimer only existed in the web interface and the README, so
-  // anyone who never opened either never saw it. The device is called
-  // SpoolmanScale, which is exactly why it needs to say this somewhere the
-  // user actually looks. Both names appear regardless of the active backend.
+  // The device carries Anycubic's name, which is exactly why it has to say
+  // somewhere the user actually looks that it is not theirs.
   lv_obj_t *disc = label(scr_info, T(STR_NOT_AFFILIATED), &lv_font_montserrat_ext_10, UI_COL_INK_FAINT);
   lv_obj_set_style_text_align(disc, LV_TEXT_ALIGN_CENTER, 0);
   lv_obj_align(disc, LV_ALIGN_BOTTOM_MID, 0, -6);

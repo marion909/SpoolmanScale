@@ -184,6 +184,19 @@ void buildSystemScreen() {
       });
   }
 
+  // Dark or light. The palette is read once at boot, so the choice is stored
+  // by the restart button, like a language change.
+  addRow(list, LV_SYMBOL_IMAGE, T(STR_THEME_ROW),
+         T(uiThemeIsDark() ? STR_THEME_ROW_DARK : STR_THEME_ROW_LIGHT),
+    [](lv_event_t *e){
+      logSD("BTN: System -> Colour scheme");
+      showRebootPopup([]() {
+        const UiThemeId next = uiThemeIsDark() ? UI_THEME_LIGHT : UI_THEME_DARK;
+        if (uiThemeStore(next)) logSDf("Theme: %d stored", (int)next);
+        else logSD("Theme: storing the colour scheme failed");
+      });
+    });
+
   // Own colours chosen in the web interface, taken back on the device: an
   // accent that cannot be read here could otherwise only be undone in a
   // browser. Written by the restart button, like a language change, so a

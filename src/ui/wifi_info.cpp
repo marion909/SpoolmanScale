@@ -54,20 +54,12 @@ static lv_obj_t* addRow(int index, const char *label) {
   return addInfoRow(scr_wifi, ROW_Y0 + index * ROW_STEP, label);
 }
 
-// Third state labels itself with the live backend name, so the button says
-// "Spoolman" or "FilaMan" rather than a vague "Backend" and the user can see
-// what they are about to get.
+// The bar shows the IP or the device label; the suffix the label carries is
+// the network's business rather than always mDNS.
 static void ipBarModeText(char *buf, size_t len) {
-  if (g_ip_bar_mode == IP_BAR_DEVICE)       copyT(buf, len, STR_IP_BAR_DEVICE);
-  else if (g_ip_bar_mode == IP_BAR_BACKEND) snprintf(buf, len, "%s", backendName());
-  // No longer ".local": the bar shows the device label, and the suffix it
-  // carries is now the network's business rather than always mDNS.
-  else if (g_ip_bar_mode == IP_BAR_MDNS)    copyT(buf, len, STR_IP_BAR_NAME);
-  // The backend's name with the port marker after it, so the two backend modes
-  // are told apart by what they add rather than by their position in the ring.
-  else if (g_ip_bar_mode == IP_BAR_BACKEND_PORT)
-    snprintf(buf, len, "%s :Port", backendName());
-  else                                      copyT(buf, len, STR_OFF);
+  if (g_ip_bar_mode == IP_BAR_DEVICE)    copyT(buf, len, STR_IP_BAR_DEVICE);
+  else if (g_ip_bar_mode == IP_BAR_MDNS) copyT(buf, len, STR_IP_BAR_NAME);
+  else                                   copyT(buf, len, STR_OFF);
   buf[len - 1] = '\0';
 }
 
@@ -91,8 +83,9 @@ static void refreshWifiInfo(lv_timer_t *t) {
 }
 
 // Styled like the list buttons in scale_menu.cpp: title on the left, current
-// state on the right, green border while active. Tapping cycles off -> device
-// -> backend -> off, the same way the drying mode button cycles.
+// state on the right, green border while active. Tapping cycles off -> IP ->
+// name -> off. The backend modes are gone with the server: the app's inventory
+// lives on the scale and has no address of its own.
 static void buildIpBarSelector() {
   btn_ipbar = lv_btn_create(scr_wifi);
   lv_obj_set_size(btn_ipbar, 456, 44);
@@ -117,7 +110,11 @@ static void buildIpBarSelector() {
   lv_obj_align(lbl_ipbar_mode, LV_ALIGN_RIGHT_MID, -14, 0);
 
   lv_obj_add_event_cb(btn_ipbar, [](lv_event_t *e) {
-    g_ip_bar_mode = (g_ip_bar_mode + 1) % IP_BAR_COUNT;
+    switch (g_ip_bar_mode) {
+      case IP_BAR_OFF:    g_ip_bar_mode = IP_BAR_DEVICE; break;
+      case IP_BAR_DEVICE: g_ip_bar_mode = IP_BAR_MDNS;   break;
+      default:            g_ip_bar_mode = IP_BAR_OFF;    break;
+    }
     prefsPutUChar("ip_bar_mode", g_ip_bar_mode);
     logSDf("BTN: WiFi Status -> IP bar mode %d", (int)g_ip_bar_mode);
     refreshIpBarButton();

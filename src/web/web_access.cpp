@@ -235,7 +235,7 @@ bool webRequire(WebServer &srv, WebGate g, const char *what) {
       // body is what shows behind that prompt, and for a moment after a
       // cancelled one - a page in the device's own style rather than a bare
       // sentence on white.
-      srv.sendHeader("WWW-Authenticate", "Basic realm=\"SpoolmanScale\"");
+      srv.sendHeader("WWW-Authenticate", "Basic realm=\"Anycubic NFC Waage\"");
       srv.send(401, "text/plain; charset=utf-8", T(STR_W_AUTH_NEEDED));
       return false;
   }

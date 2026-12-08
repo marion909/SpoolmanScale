@@ -14,10 +14,9 @@
 #include "services/prefs_store.h"
 #include "services/wifi_manager.h"
 
-// Default is the product name, spelled the way the docs spell it. Two scales
-// out of the box therefore claim the same name; that is the price of a name
-// worth typing, and the fix is to rename one of them in the browser.
-#define DEVICE_LABEL_DEFAULT "spoolmanscale"
+// Default is the product name. Two scales out of the box therefore claim the
+// same name; the app finds the scale by its IP, so that costs nothing there.
+#define DEVICE_LABEL_DEFAULT "anycubic-nfc"
 
 // Long enough that a name typed into the settings page is checked while the
 // user is still looking at it, rare enough that a wrong name does not turn

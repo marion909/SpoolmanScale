@@ -97,6 +97,9 @@ void loadPrefs() {
   g_wake_on_load = prefsGetBool("wake_load", true);
   g_bat_percent = prefsGetBool("bat_pct", true);
   g_ip_bar_mode = prefsGetUChar("ip_bar_mode", IP_BAR_OFF);
+  // A backend address mode stored by an older firmware shows the scale's own.
+  if (g_ip_bar_mode == IP_BAR_BACKEND || g_ip_bar_mode == IP_BAR_BACKEND_PORT ||
+      g_ip_bar_mode >= IP_BAR_COUNT) g_ip_bar_mode = IP_BAR_DEVICE;
   // 0xFF as the default rather than TAG_FIELD_TAG, so "never chosen" can be
   // told apart from "chose extra.tag". The two behave the same until a server
   // with native tags turns up, and then only the first one is moved.

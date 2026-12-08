@@ -17,7 +17,7 @@
 #define SETUP_PORTAL_NETMASK_C   0     // 255.255.255.0
 
 #define SETUP_PORTAL_DNS_PORT    53
-#define SETUP_PORTAL_SSID_PREFIX "SpoolmanScale-"
+#define SETUP_PORTAL_SSID_PREFIX "AnycubicNFC-"
 #define SETUP_PORTAL_PASS_LEN    8
 // Time for the answer page to reach the phone before its network goes away.
 #define SETUP_PORTAL_HANDOFF_MS  1500

@@ -162,7 +162,7 @@ static void sendDeviceInfo() {
            partitionLayout().current ? "" : IMPROV_OLD_LAYOUT_SUFFIX);
   ImprovResult r;
   resultBegin(r, IMPROV_CMD_GET_INFO);
-  resultAdd(r, "SpoolmanScale");
+  resultAdd(r, "Anycubic NFC Waage");
   resultAdd(r, version);
   resultAdd(r, "ESP32-S3");
   resultAdd(r, deviceLabel());

@@ -91,7 +91,6 @@
 #include "ui/main_screen_helpers.h"
 #include "ui/more_info_screen.h"
 #include "ui/navigation.h"
-#include "ui/ota_menu.h"
 #include "ui/scale_menu.h"
 #include "ui/tag_settings_screen.h"
 #include "ui/settings_screen.h"
@@ -847,10 +846,7 @@ void appLoop() {
 
   if (show_ota_pending) {
     show_ota_pending = false;
-    if (scr_ota) { lv_obj_del(scr_ota); scr_ota = nullptr; }
-    buildOtaScreen();
-    hideAllOverlays();
-    lv_obj_clear_flag(scr_ota, LV_OBJ_FLAG_HIDDEN);
+    showOtaGithubScreen();
   }
   if (show_info_pending) {
     show_info_pending = false;

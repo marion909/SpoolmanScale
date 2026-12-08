@@ -113,7 +113,7 @@ void buildWelcomeScreen() {
   }
 
   lv_obj_t *logo = lv_label_create(scr_welcome);
-  lv_label_set_text(logo, "SpoolmanScale");
+  lv_label_set_text(logo, "Anycubic NFC");   // before a language is chosen: no word to translate
   lv_obj_set_style_text_color(logo, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_text_font(logo, UI_FONT_ICON, 0);
   lv_obj_align(logo, LV_ALIGN_TOP_MID, 0, LANG_LOGO_Y);
@@ -134,7 +134,7 @@ void buildWelcomeScreen() {
 #define FB_STEPS_Y        56
 #define FB_TILE_X0        12
 #define FB_TILE_Y         78
-#define FB_TILE_W        109
+#define FB_TILE_W        148   // three steps across 456 px
 #define FB_TILE_H         56
 #define FB_TILE_GAP        6
 #define FB_TILE_DISC      22
@@ -260,7 +260,7 @@ void buildFirstBootScreen() {
   lv_obj_align(ahead, LV_ALIGN_TOP_MID, 0, FB_STEPS_Y);
 
   static const int TILE_STR[] = {
-    STR_SETUP_TILE_WIFI, STR_SETUP_TILE_BACKEND, STR_SETUP_TILE_SERVER, STR_SETUP_TILE_SCALE
+    STR_SETUP_TILE_WIFI, STR_SETUP_TILE_BACKEND, STR_SETUP_TILE_SCALE
   };
   for (int i = 0; i < (int)(sizeof(TILE_STR) / sizeof(TILE_STR[0])); i++) {
     addStepTile(scr_first_boot, i, TILE_STR[i]);

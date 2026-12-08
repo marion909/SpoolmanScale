@@ -73,13 +73,11 @@ extern lv_obj_t *scr_printer;
 extern lv_obj_t *scr_scale_sub;
 extern lv_obj_t *scr_display;
 extern lv_obj_t *scr_system;
-extern lv_obj_t *scr_ota;
 extern lv_obj_t *scr_ota_github;
 
 extern lv_obj_t *lbl_burger_badge;
 extern lv_obj_t *lbl_system_badge;
 extern lv_obj_t *lbl_fw_badge;
-extern lv_obj_t *lbl_gh_btn_badge;
 extern lv_obj_t *lbl_wifi_info;
 extern lv_obj_t *ta_factor_weight;
 extern lv_obj_t *kb_factor;

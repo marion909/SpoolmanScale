@@ -54,14 +54,12 @@ lv_obj_t *scr_printer     = nullptr;
 lv_obj_t *scr_scale_sub  = nullptr;
 lv_obj_t *scr_display    = nullptr;
 lv_obj_t *scr_system     = nullptr;
-lv_obj_t *scr_ota        = nullptr;
 lv_obj_t *scr_ota_github  = nullptr;
 
 
 lv_obj_t *lbl_burger_badge   = nullptr;
 lv_obj_t *lbl_system_badge   = nullptr;
 lv_obj_t *lbl_fw_badge       = nullptr;
-lv_obj_t *lbl_gh_btn_badge   = nullptr;
 lv_obj_t *lbl_wifi_info = nullptr;
 
 lv_obj_t *ta_factor_weight = nullptr;

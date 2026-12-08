@@ -374,8 +374,8 @@ ESCAPE_RE = re.compile(r'\\(?:x[0-9A-Fa-f]{1,2}|[0-7]{1,3}|.)')
 LETTER_RE = re.compile(u'[A-Za-z\u00c0-\u024f]')
 # Names that are the same in every language and must not be translated.
 CAPTION_ALLOW = {
-    "SpoolmanScale", "Ko-fi", "GitHub", "Discord", "MakerWorld",
-    "Deutsch", "English", u"Fran\u00e7ais",
+    "SpoolmanScale", "Anycubic NFC", "Anycubic NFC ", "Ko-fi", "GitHub", "Discord", "MakerWorld",
+    "Deutsch", "English", u"\u010ce\u0161tina",
     "DD.MM.YYYY", "YYYY-MM-DD",
 }
 UNIT_RE = re.compile(u'^[-+\\d.,:/ ]*(?:g|kg|%|\u00b0C|h|min|s|ms|mm|V|dBm)?$')

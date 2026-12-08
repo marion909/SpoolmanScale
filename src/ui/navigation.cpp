@@ -60,7 +60,6 @@ void hideAllOverlays() {
   if (scr_display)     lv_obj_add_flag(scr_display,     LV_OBJ_FLAG_HIDDEN);
   if (scr_system)      lv_obj_add_flag(scr_system,      LV_OBJ_FLAG_HIDDEN);
   if (scr_app_link)    lv_obj_add_flag(scr_app_link,    LV_OBJ_FLAG_HIDDEN);
-  if (scr_ota)         lv_obj_add_flag(scr_ota,         LV_OBJ_FLAG_HIDDEN);
   if (scr_ota_github)  lv_obj_add_flag(scr_ota_github,  LV_OBJ_FLAG_HIDDEN);
   if (scr_factor)      lv_obj_add_flag(scr_factor,      LV_OBJ_FLAG_HIDDEN);
   numPadHide();
@@ -99,8 +98,6 @@ void hideAllOverlays() {
 }
 
 void deleteOtaScreens() {
-  if (scr_ota)         { lv_obj_del(scr_ota);         scr_ota         = nullptr; }
-  lbl_gh_btn_badge = nullptr;
   if (scr_ota_github)  { lv_obj_del(scr_ota_github);  scr_ota_github  = nullptr; }
   otaGithubForgetLabels();       // written by the parked check from the loop
 }

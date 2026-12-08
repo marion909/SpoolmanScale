@@ -508,7 +508,7 @@ void buildOtaGithubScreen() {
   char buf_title[32];
   copyT(buf_title, sizeof(buf_title), STR_GH_OTA_TITLE);
   buildSubHeader(scr_ota_github, buf_title,
-    [](lv_event_t *e){ logSD("BTN: OtaGithub -> Back"); show_ota_pending = true; });
+    [](lv_event_t *e){ logSD("BTN: OtaGithub -> Back"); show_system_pending = true; });
 
   ghBuildStatus(scr_ota_github);
   gh_row_auto = ghMakeToggleRow(scr_ota_github, 12, T(STR_GH_OTA_AUTOCHECK), ghOnAutoToggle);
