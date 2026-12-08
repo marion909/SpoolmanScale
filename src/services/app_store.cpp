@@ -480,6 +480,56 @@ int appStoreRequest(const char* method, const char* path_in, const char* body,
   return 404;
 }
 
+// Spools the scale creates get numbers above every number the app hands out,
+// so the two never meet. The app keeps the number it is given.
+#define APP_STORE_CREATED_BASE 1000000
+
+int appStoreCreateFromTag(const AppNewSpool& in, int* out_id) {
+  *out_id = 0;
+  if (!appStoreInit()) return 503;
+  Guard g;
+  if (!g.held) return 503;
+
+  std::vector<int> ids;
+  listIds(ids);
+  int id = APP_STORE_CREATED_BASE;
+  for (int existing : ids) id = std::max(id, existing);
+  id++;
+
+  JsonDocument d;
+  d["id"] = id;
+  char iso[24];
+  if (nowIso(iso, sizeof(iso))) d["registered"] = iso;
+  d["archived"] = false;
+  d["created"] = true;   // tells the app this spool is new to it
+  d["initial_weight"] = in.initial_g;
+  d["remaining_weight"] = in.remaining_g;
+  d["used_weight"] = std::max(0.0f, (float)in.initial_g - in.remaining_g);
+  if (in.spool_weight_g > 0) d["spool_weight"] = in.spool_weight_g;
+  d["tags"].to<JsonArray>();
+  JsonObject fil = d["filament"].to<JsonObject>();
+  fil["id"] = id;
+  fil["name"] = in.name;
+  fil["material"] = in.material;
+  fil["color_hex"] = in.color_hex;
+  fil["diameter"] = in.diameter_mm > 0.0f ? in.diameter_mm : 1.75f;
+  fil["weight"] = in.initial_g;
+  if (in.spool_weight_g > 0) fil["spool_weight"] = in.spool_weight_g;
+  if (in.nozzle_temp_c > 0) fil["settings_extruder_temp"] = in.nozzle_temp_c;
+  JsonObject vendor = fil["vendor"].to<JsonObject>();
+  vendor["id"] = id;
+  vendor["name"] = in.vendor;
+  // Kept through the next snapshot's sweep like any spool the app has not
+  // collected yet (see appStoreSyncPart).
+  d["_rev"] = s_rev;
+
+  if (!saveSpool(id, d)) return 507;
+  markDirty(id);
+  *out_id = id;
+  logSDf("AppStore: spool %d created from a tag (%s %s)", id, in.vendor, in.material);
+  return 201;
+}
+
 int appStoreActiveCount(int* out_witness_id) {
   if (out_witness_id) *out_witness_id = 0;
   if (!appStoreInit()) return -1;
@@ -561,6 +611,9 @@ int appStoreSyncPart(JsonObjectConst in, JsonDocument& out) {
     gate["_rev"] = true;
     int removed = 0;
     for (int id : ids) {
+      // A change the app has not collected stays, even if this snapshot did
+      // not list the spool: one created on the scale while the snapshot ran.
+      if (s_dirty.count(id)) continue;
       JsonDocument d;
       if (loadSpool(id, d, gate) && (d["_rev"] | 0u) == s_rev) continue;
       LittleFS.remove(spoolPath(id));

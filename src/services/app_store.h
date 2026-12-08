@@ -25,8 +25,11 @@
 //  A spool with an unconfirmed change is never overwritten by a snapshot, so
 //  a weighing made while the phone was away cannot be lost.
 //
-//  Not served: creating spools and filaments (the app owns the catalogue).
-//  Those calls answer 501.
+//  A spool from a tag the app does not know yet is created here, whole, by
+//  appStoreCreateFromTag(): filament, maker and all, without the filament
+//  database. It counts as a change like any other, the app takes it over at
+//  the next sync and keeps its number. The Spoolman routes for creating
+//  spools, filaments and makers still answer 501.
 // ============================================================
 
 // The base URL the app backend uses, and the host word that selects it.
@@ -52,6 +55,24 @@ int appStoreActiveCount(int* out_witness_id);
 
 // What changed on the scale and is not confirmed yet: {"seq":N,"changes":[spool,...]}.
 void appStoreChanges(JsonDocument& out);
+
+// A spool to create from a tag, in plain values. Every text may be empty.
+struct AppNewSpool {
+  const char* vendor    = "";
+  const char* material  = "";
+  const char* name      = "";     // the filament's name, colour included
+  const char* color_hex = "";     // "009BD8", no '#'
+  float diameter_mm     = 0.0f;   // 0: 1.75
+  int   initial_g       = 0;      // filament on the full spool
+  float remaining_g     = 0.0f;   // what it starts with
+  int   spool_weight_g  = 0;      // the empty spool, 0 when unknown
+  int   nozzle_temp_c   = 0;      // 0 when unknown
+};
+
+// Creates the spool with no tag yet (the tag create flow links it next) and
+// marks it as a change for the app. Its id lies above the app's numbers.
+// Returns 201 with *out_id set, or 503 / 507 when the store is busy or full.
+int appStoreCreateFromTag(const AppNewSpool& in, int* out_id);
 
 // One part of a snapshot, as sent by the app:
 //   {"begin":bool,"end":bool,"ack":N,"locations":[...],"spools":[...]}

@@ -10,6 +10,7 @@
 #include "hardware/sd_logger.h"
 #include "services/spool_link_rules.h"
 #include "services/ams_source.h"
+#include "services/app_store.h"
 #include "services/backend.h"
 #include "services/backend_profiles.h"
 #include "services/bambuddy_api.h"
@@ -900,6 +901,15 @@ static void planBamBuddyColor(const TagCreateInput& in, TagFilamentPlan* plan) {
 void backendPlanTagFilament(const TagCreateInput& in, TagFilamentPlan* plan) {
   HttpStallTime stall(__func__);   // the loop stands still for this call
   tagFilamentPlanClear(plan);
+  // The app backend has no filament database and no density to ask for: the
+  // spool is created from the tag alone and the app files it under a type.
+  if (appStoreUrl(backendBaseUrl())) {
+    tagCreateSpoolmanName(in, plan->name, sizeof(plan->name));
+    plan->spool_weight_g = in.spool_weight_g;
+    plan->state = TFS_CREATE_TAG;
+    logSDf("Tag create plan: %s %s for the app inventory", in.vendor, in.material);
+    return;
+  }
   switch (backendMode()) {
     case BACKEND_FILAMAN:
       filamanPlanTagFilament(backendBaseUrl(), filamanApiKey(), in, plan);
@@ -1000,10 +1010,29 @@ static int bambuddyCreateUnderSpoolman(const TagCreateInput& in, const TagFilame
   return sc;
 }
 
+// The app backend: the spool goes into the scale's copy of the app
+// inventory, which hands it to the app at the next sync.
+static int appCreateFromTag(const TagCreateInput& in, const TagFilamentPlan& plan,
+                            const TagSpoolValues& v, TagCreateResult* out) {
+  AppNewSpool ns;
+  ns.vendor         = in.vendor;
+  ns.material       = in.material;
+  ns.name           = plan.name;
+  ns.color_hex      = in.color_hex;
+  ns.diameter_mm    = in.diameter_mm;
+  ns.initial_g      = v.label_weight;
+  ns.remaining_g    = v.remaining;
+  ns.spool_weight_g = v.chosen_tare_g > 0 ? v.chosen_tare_g : tagCreateTare(in, plan, nullptr, nullptr);
+  ns.nozzle_temp_c  = in.temp_max;
+  out->spool_sent = true;
+  return appStoreCreateFromTag(ns, &out->spool_id);
+}
+
 int backendCreateFromTag(const TagCreateInput& in, const TagFilamentPlan& plan,
                          const TagSpoolValues& v, TagCreateResult* out) {
   HttpStallTime stall(__func__);   // the loop stands still for this call
   *out = TagCreateResult{};
+  if (appStoreUrl(backendBaseUrl())) return appCreateFromTag(in, plan, v, out);
   if (backendIsBamBuddy()) {
     // A plan from the colour catalogue has nothing to make first, and a mode
     // that moved between plan and create is served by the path that works
