@@ -7,7 +7,6 @@
 
 #include "app/app_state.h"
 #include "app/deferred_actions.h"
-#include "app/id_spool.h"
 #include "hardware/sd_logger.h"
 #include "services/auto_weight_state.h"
 #include "services/backend.h"
@@ -299,9 +298,7 @@ static void wpBuildSwitches(lv_obj_t *box) {
     }, LV_EVENT_CLICKED, NULL);
     y += WP_ROW_STEP;
   }
-  // A spool shown by its id is never weighed on its own, so the switch
-  // would have nothing to switch.
-  if (!idSpoolActive()) {
+  {
     const WpSwitch s = wpSwitchRow(box, y, LV_SYMBOL_REFRESH, STR_WP_AUTO_ROW);
     s_v.auto_row = s.row; s_v.auto_state = s.state;
     lv_label_set_text(s.sub, T(STR_WP_AUTO_SUB));

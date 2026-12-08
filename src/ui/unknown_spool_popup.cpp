@@ -17,7 +17,6 @@
 #include "ui/spool_flow_internal.h"
 #include "ui/spoolman_lookup.h"
 #include "ui/tag_create_popup.h"
-#include "ui/copy_tagless.h"
 #include "ui/theme.h"
 #include "ui/ui_common.h"
 // Last, see the note on ArduinoJson and T() in tag_create_popup.cpp.
@@ -65,8 +64,8 @@
 // load on the pad the card counts the spool as held: it stays when the tag
 // goes, for UNK_HELD_MS, and its Cancel counts that time down, so the card
 // ends on its own without anything being filed. Without a load cell every
-// spool is held.
-#define UNK_HELD_BELOW_G    ID_SPOOL_LOAD_MIN_G
+// spool is held. The threshold the location question uses for a real spool.
+#define UNK_HELD_BELOW_G    50.0f
 #define UNK_HELD_MS         60000UL
 
 enum UnkMode : uint8_t { UNK_ONE, UNK_MANY, UNK_CREATE, UNK_TILES };
@@ -612,7 +611,6 @@ static void runAction() {
     return;
   }
   closeUnknownSpoolPopup();
-  copyTaglessEnd("a tag's flow");
   switch (a) {
     case UA_LINK_PICK:  linkSuggestOpenList(s_action_id, s_bambu); break;
     case UA_LINK_LIST:  linkSuggestOpenList(0, s_bambu);           break;

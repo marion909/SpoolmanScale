@@ -40,7 +40,6 @@
 #include "ui/tag_write_popup.h"
 #include "ui/tag_spool_compare.h"
 #include "ui/theme.h"
-#include "ui/copy_tagless.h"
 #include "ui/tag_create_popup.h"
 #include "ui/spool_options_popup.h"
 #include "ui/tare_offset.h"
@@ -157,14 +156,12 @@ static lv_obj_t     *scr_link_list = nullptr; // Spool selection overlay (old, k
 // Neuer Link-Flow Overlays
 static lv_obj_t *scr_link_entry   = nullptr;  // Entry popup
 static lv_obj_t *scr_link_warn_a  = nullptr;  // Warning popup A (already linked)
-static lv_obj_t *scr_link_warn_b  = nullptr;  // Warning popup B (material mismatch)
 static lv_obj_t *scr_link_vendor  = nullptr;  // Vendor-Auswahl (Flow B Pfad 2)
 static lv_obj_t *scr_link_mat     = nullptr;  // Material selection (flow B path 2)
 static lv_obj_t *scr_link_mat_sub = nullptr;  // Material sub-name selection (Stufe 3)
 static lv_obj_t *scr_link_spools  = nullptr;  // Spool list (all path 2)
 
 // State for ID input
-char link_id_input[8] = "";            // Input buffer for numeric keypad
 
 // State for path-2 navigation
 static char link_selected_vendor[32]   = "";   // selected vendor
@@ -208,16 +205,7 @@ lv_obj_t *btn_copy = nullptr;
 // Configurable list limit - loaded from NVS, adjustable via webserver /listlimit
 
 // Popup control: prevents immediate re-display after cancel
-static bool id_popup_is_bambu = false;  // shared between numpad lambdas
-static bool id_popup_is_copy   = false;  // true = copy flow, false = link flow
-static void idPadSay(const char *text, bool refusal);
 static void showLinkConfirmPopup(int idx);
-static void idPadRelease();
-// Six digits: more spools than any inventory holds.
-#define ID_PAD_MAX_DIGITS 6
-static int  copy_id_lookup_pending = 0;  // >0 = deferred copy ID fetch (avoids stack overflow in lambda)
-static int  link_id_lookup_pending = 0;  // >0 = deferred linkIdLookupAndPatch (avoids stack overflow in lambda)
-static bool link_id_lookup_is_bambu = false;
 // Link overlays that hideSpoolFlowOverlays() has hidden and emptied, waiting to
 // be deleted on the loop task. They must not be deleted where they are hidden:
 // that call arrives from LVGL callbacks too.
@@ -237,7 +225,6 @@ static bool link_list_reloadable = false;
 // server said something else about that spool, and the list was built again.
 static bool link_list_changed_note = false;
 static bool link_overlays_close_pending = false;
-static bool show_id_input_pending = false;   // deferred re-open of IdInputPopup from Back button
 
 // Parked by the flow's buttons for handleSpoolFlowDeferredActions(). Every
 // one of these reaches the backend - a link PATCH, an inventory fetch, a
@@ -274,8 +261,6 @@ enum LinkNav {
 };
 static LinkNav link_nav_pending = LNAV_NONE;
 static char    link_nav_vendor[32] = "";   // the vendor a row picked
-static bool show_id_input_rebuild = false;   // deferred re-open from WarnPopupA retry (rebuild after del)
-static bool id_input_open = false;           // true while IdInputPopup is visible - suppresses NFC Spoolman query
 
 bool link_popup_dismissed = false;              // user dismissed the popup
 unsigned long link_tag_first_seen_ms = 0;       // time of first detection
@@ -1174,14 +1159,7 @@ static LinkRowRefresh linkRefreshRow(int idx) {
 // Both the successful and the aborted path need exactly this.
 static void closeLinkOverlays() {
   releaseScreen(&scr_link_entry);
-  // Through its own close: that one also clears id_input_open and the two
-  // labels. Deleting the numpad by hand left the flag standing, and every
-  // tag lookup in appLoop() stands aside while it is set - a backend switch
-  // from the web page with the numpad open meant no tag was looked up again
-  // until somebody happened to reach the main screen.
-  closeIdInputPopup();
   releaseScreen(&scr_link_warn_a);
-  releaseScreen(&scr_link_warn_b);
   releaseScreen(&scr_link_vendor);
   releaseScreen(&scr_link_mat);
   releaseScreen(&scr_link_mat_sub);
@@ -1386,7 +1364,7 @@ bool doLinkPatchUid(int spool_id, bool is_bambu, const char* link_uuid) {
   // The bolt on the one door every write goes through. A row out of the cache
   // holds no tag values, and linkTargetValues() below would hand that on as
   // "unbound": a spool with two UIDs would come out with one. Every way here
-  // has read the row already - the tap on it, the numpad - so this should
+  // has read the row already - the tap on it - so this should
   // never find anything. If it does, it reads the spool itself rather than
   // refuse, and the line in the log says that a way around the refresh exists.
   //
@@ -1695,7 +1673,7 @@ void showWarnPopupA(int spool_id, const char* existing_tag, bool is_bambu,
   lv_obj_clear_flag(scr_link_warn_a, LV_OBJ_FLAG_SCROLLABLE);
 
   lv_obj_t *box = lv_obj_create(scr_link_warn_a);
-  lv_obj_set_size(box, 440, 262);
+  lv_obj_set_size(box, 440, 210);
   lv_obj_align(box, LV_ALIGN_CENTER, 0, 0);
   lv_obj_set_style_bg_color(box, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_border_color(box, lv_color_hex(UI_COL_WARN), 0);
@@ -1783,7 +1761,7 @@ void showWarnPopupA(int spool_id, const char* existing_tag, bool is_bambu,
   lv_obj_set_style_shadow_width(btn_force, 0, 0);
   lv_obj_set_style_border_width(btn_force, 0, 0);
   lv_obj_add_event_cb(btn_force, [](lv_event_t *e) {
-    // Parked: the popup this button sits on and the numpad behind it are
+    // Parked: the popup this button sits on is
     // taken down by the handler, then the PATCH runs from the loop.
     link_patch_id    = warn_a_spool_id;
     link_patch_bambu = warn_a_is_bambu;
@@ -1796,455 +1774,19 @@ void showWarnPopupA(int spool_id, const char* existing_tag, bool is_bambu,
   lv_obj_center(lbl_force);
   if (add_mode) uiBtnRole(btn_force, BTN_CONFIRM);
 
-  lv_obj_t *btn_retry = lv_btn_create(box);
-  lv_obj_set_size(btn_retry, 420, 44);
-  lv_obj_set_pos(btn_retry, 10, 166);  // 114+44+8
-  lv_obj_set_style_bg_color(btn_retry, lv_color_hex(UI_COL_SURFACE), 0);
-  lv_obj_set_style_bg_color(btn_retry, lv_color_hex(UI_COL_PRESS_FILL), LV_STATE_PRESSED);
-  lv_obj_set_style_radius(btn_retry, 8, 0);
-  lv_obj_set_style_shadow_width(btn_retry, 0, 0);
-  lv_obj_set_style_border_width(btn_retry, 1, 0);
-  lv_obj_set_style_border_color(btn_retry, lv_color_hex(UI_COL_LINE), 0);
-  lv_obj_add_event_cb(btn_retry, [](lv_event_t *e) {
-    logSD("BTN: WarnA -> retry IdInput (flag)");
-    releaseScreen(&scr_link_warn_a);
-    idPadRelease();
-    link_id_input[0] = '\0';
-    link_id_lookup_pending = 0;
-    show_id_input_rebuild = true;  // loop rebuilds IdInputPopup safely
-  }, LV_EVENT_CLICKED, NULL);
-  lv_obj_t *lbl_retry = lv_label_create(btn_retry);
-  lv_label_set_text(lbl_retry, T(STR_ENTER_NEW_ID));
-  lv_obj_set_style_text_color(lbl_retry, lv_color_hex(UI_COL_INK_2), 0);
-  lv_obj_set_style_text_font(lbl_retry, &lv_font_montserrat_ext_16, 0);
-  lv_obj_center(lbl_retry);
-
   lv_obj_t *btn_cancel = lv_btn_create(box);
   lv_obj_set_size(btn_cancel, 420, 36);
-  lv_obj_set_pos(btn_cancel, 10, 218);  // 166+44+8
+  lv_obj_set_pos(btn_cancel, 10, 166);  // 114+44+8
   lv_obj_set_style_radius(btn_cancel, 8, 0);
   lv_obj_set_style_shadow_width(btn_cancel, 0, 0);
   lv_obj_add_event_cb(btn_cancel, [](lv_event_t *e) {
     releaseScreen(&scr_link_warn_a);
-    idPadRelease();
   }, LV_EVENT_CLICKED, NULL);
   lv_obj_t *lbl_cancel = lv_label_create(btn_cancel);
   lv_label_set_text(lbl_cancel, T(STR_CANCEL));
   lv_obj_set_style_text_font(lbl_cancel, &lv_font_montserrat_ext_14, 0);
   lv_obj_center(lbl_cancel);
   styleLeaveButton(btn_cancel);
-}
-
-// ============================================================
-//  LINK FLOW: WARNING POPUP B (the tag does not match the spool)
-//  Nur Flow A (Bambu), Pfad 1
-// ============================================================
-// What B is about: the verdict its rows show, and the question about a bound
-// spool that still has to follow once the difference is accepted. That one
-// used to come first and return, so a bound spool never reached this popup.
-static TagSpoolVerdict s_warn_b_verdict;
-static bool   s_warn_b_then_a = false;
-static String s_warn_b_a_tag;
-static bool   s_warn_b_a_add  = false;
-
-// Where B's tag-against-spool rows start, and the room between the blocks.
-#define WARN_B_ROWS_Y       52
-#define WARN_B_ROWS_GAP     16
-#define WARN_B_BTN_STEP     56
-#define WARN_B_CANCEL_STEP  52
-#define WARN_B_CANCEL_H     36
-#define WARN_B_BOTTOM_PAD   10
-
-void showWarnPopupB(int spool_id, bool is_bambu) {
-  logSDf("SHOW: WarnPopupB spool=%d", spool_id);
-  releaseScreen(&scr_link_warn_b);
-
-  static int  warn_b_spool_id = 0;
-  static bool warn_b_is_bambu = false;
-  warn_b_spool_id = spool_id;
-  warn_b_is_bambu = is_bambu;
-
-  scr_link_warn_b = lv_obj_create(lv_scr_act());
-  lv_obj_set_size(scr_link_warn_b, 480, 320);
-  lv_obj_set_pos(scr_link_warn_b, 0, 0);
-  lv_obj_set_style_bg_color(scr_link_warn_b, lv_color_hex(UI_COL_SCRIM), 0);
-  lv_obj_set_style_bg_opa(scr_link_warn_b, UI_OPA_SCRIM, 0);
-  lv_obj_set_style_border_width(scr_link_warn_b, 0, 0);
-  lv_obj_set_style_radius(scr_link_warn_b, 0, 0);
-  lv_obj_set_style_pad_all(scr_link_warn_b, 0, 0);
-  lv_obj_clear_flag(scr_link_warn_b, LV_OBJ_FLAG_SCROLLABLE);
-
-  lv_obj_t *box = lv_obj_create(scr_link_warn_b);
-  lv_obj_set_size(box, 440, 260);   // grown to fit below, once the rows are in
-  lv_obj_align(box, LV_ALIGN_CENTER, 0, 0);
-  lv_obj_set_style_bg_color(box, lv_color_hex(UI_COL_SURFACE), 0);
-  lv_obj_set_style_border_color(box, lv_color_hex(UI_COL_BAD_TEXT), 0);
-  lv_obj_set_style_border_width(box, 2, 0);
-  lv_obj_set_style_radius(box, 12, 0);
-  lv_obj_set_style_pad_all(box, 0, 0);
-  lv_obj_clear_flag(box, LV_OBJ_FLAG_SCROLLABLE);
-
-  lv_obj_t *lbl_title = lv_label_create(box);
-  lv_label_set_text(lbl_title, T(STR_LINK_MISMATCH_TITLE));
-  lv_obj_set_style_text_color(lbl_title, lv_color_hex(UI_COL_BAD_TEXT), 0);
-  lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_ext_16, 0);
-  lv_obj_set_style_text_align(lbl_title, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_align(lbl_title, LV_ALIGN_TOP_MID, 0, 16);
-
-  lv_obj_t *line = lv_obj_create(box);
-  lv_obj_set_size(line, 420, 1);
-  lv_obj_set_pos(line, 10, 42);
-  lv_obj_set_style_bg_color(line, lv_color_hex(UI_COL_BAD_BG), 0);
-  lv_obj_set_style_border_width(line, 0, 0);
-  lv_obj_set_style_radius(line, 0, 0);
-  lv_obj_set_style_pad_all(line, 0, 0);
-
-  // Tag and spool side by side. The spool's side comes from its row, which
-  // linkIdLookupAndPatch() made from the document it just read.
-  const UnlinkedSpool* row = nullptr;
-  for (int i = 0; i < link_spool_count; i++) {
-    if (link_spools[i].id == spool_id) { row = &link_spools[i]; break; }
-  }
-  const int rows_h = tagSpoolCompareRows(box, WARN_B_ROWS_Y, s_warn_b_verdict,
-                                         row ? row->material : "", row ? row->color_hex : "",
-                                         row ? row->vendor : "");
-  const int force_y  = WARN_B_ROWS_Y + rows_h + WARN_B_ROWS_GAP;
-  const int retry_y  = force_y + WARN_B_BTN_STEP;
-  const int cancel_y = retry_y + WARN_B_CANCEL_STEP;
-  lv_obj_set_height(box, cancel_y + WARN_B_CANCEL_H + WARN_B_BOTTOM_PAD);
-
-  lv_obj_t *btn_force = lv_btn_create(box);
-  lv_obj_set_size(btn_force, 420, 48);
-  lv_obj_align(btn_force, LV_ALIGN_TOP_MID, 0, force_y);
-  lv_obj_set_style_radius(btn_force, 8, 0);
-  lv_obj_add_event_cb(btn_force, [](lv_event_t *e) {
-    // A bound spool still gets its own question: this one accepted the
-    // difference, that one decides between replacing and adding the tag.
-    if (s_warn_b_then_a) {
-      s_warn_b_then_a = false;
-      releaseScreen(&scr_link_warn_b);
-      showWarnPopupA(warn_b_spool_id, s_warn_b_a_tag.c_str(), warn_b_is_bambu, "",
-                     s_warn_b_a_add);
-      return;
-    }
-    link_patch_id    = warn_b_spool_id;
-    link_patch_bambu = warn_b_is_bambu;
-    link_patch_pending = true;
-  }, LV_EVENT_CLICKED, NULL);
-  lv_obj_t *lbl_force = lv_label_create(btn_force);
-  lv_label_set_text(lbl_force, T(STR_BTN_LINK_ANYWAY));
-  lv_obj_set_style_text_font(lbl_force, &lv_font_montserrat_ext_16, 0);
-  lv_obj_center(lbl_force);
-  uiBtnRole(btn_force, BTN_DANGER);
-
-  lv_obj_t *btn_retry = lv_btn_create(box);
-  lv_obj_set_size(btn_retry, 420, 44);
-  lv_obj_align(btn_retry, LV_ALIGN_TOP_MID, 0, retry_y);
-  lv_obj_set_style_bg_color(btn_retry, lv_color_hex(UI_COL_SURFACE), 0);
-  lv_obj_set_style_bg_color(btn_retry, lv_color_hex(UI_COL_PRESS_FILL), LV_STATE_PRESSED);
-  lv_obj_set_style_radius(btn_retry, 8, 0);
-  lv_obj_set_style_shadow_width(btn_retry, 0, 0);
-  lv_obj_set_style_border_width(btn_retry, 1, 0);
-  lv_obj_set_style_border_color(btn_retry, lv_color_hex(UI_COL_LINE), 0);
-  lv_obj_add_event_cb(btn_retry, [](lv_event_t *e) {
-    // Same route as the retry on popup A: the loop rebuilds the numpad once
-    // this popup is gone.
-    releaseScreen(&scr_link_warn_b);
-    idPadRelease();
-    link_id_input[0] = '\0';
-    link_id_lookup_pending = 0;
-    show_id_input_rebuild = true;
-  }, LV_EVENT_CLICKED, NULL);
-  lv_obj_t *lbl_retry = lv_label_create(btn_retry);
-  lv_label_set_text(lbl_retry, T(STR_ENTER_NEW_ID));
-  lv_obj_set_style_text_color(lbl_retry, lv_color_hex(UI_COL_INK_2), 0);
-  lv_obj_set_style_text_font(lbl_retry, &lv_font_montserrat_ext_16, 0);
-  lv_obj_center(lbl_retry);
-
-  lv_obj_t *btn_cancel = lv_btn_create(box);
-  lv_obj_set_size(btn_cancel, 420, WARN_B_CANCEL_H);
-  lv_obj_align(btn_cancel, LV_ALIGN_TOP_MID, 0, cancel_y);
-  lv_obj_set_style_radius(btn_cancel, 8, 0);
-  lv_obj_set_style_shadow_width(btn_cancel, 0, 0);
-  lv_obj_add_event_cb(btn_cancel, [](lv_event_t *e) {
-    releaseScreen(&scr_link_warn_b);
-    idPadRelease();
-  }, LV_EVENT_CLICKED, NULL);
-  lv_obj_t *lbl_cancel = lv_label_create(btn_cancel);
-  lv_label_set_text(lbl_cancel, T(STR_CANCEL));
-  lv_obj_set_style_text_font(lbl_cancel, &lv_font_montserrat_ext_14, 0);
-  lv_obj_center(lbl_cancel);
-  styleLeaveButton(btn_cancel);
-}
-
-// ============================================================
-//  LINK-FLOW: HTTP-LOOKUP + VERKNUEPFUNG (ausgelagert vom Lambda)
-// ============================================================
-void linkIdLookupAndPatch(int entered_id, bool is_bambu) {
-  idPadSay(T(STR_LINK_CHECKING), false);
-  lv_timer_handler();
-  if (!wifi_ok) { idPadSay(T(STR_NO_WIFI), true); return; }
-
-  // The ID path skips the list fetch, so it has to settle this for itself.
-  link_cu_ok = tagFieldIsList() && g_card_uids_write &&
-               backendHasExtraField(tagFieldKey());
-
-  JsonDocument doc;
-  DeserializationError err = DeserializationError::Ok;
-  int code = serverReachNote(backendGetSpoolJson(cfg_spoolman_base, entered_id, doc, 5000, &err), true);
-  // Before the "not found" below, which takes every negative code: a server
-  // that never answered said nothing about the id.
-  if (serverReachIsNetworkFailure(code)) {
-    idPadSay(T(STR_NO_CONNECTION), true);
-    return;
-  }
-  // Before "not found" too: -2 is a spool the server did send, as a document
-  // the scale could not read, and the catch-all below swallowed it.
-  if (code == -2) {
-    idPadSay(T(STR_LINK_JSON_ERR), true);
-    return;
-  }
-  if (code == 404 || code < 0) {
-    idPadSay(T(STR_LINK_ID_NOT_FOUND), true);
-    return;
-  }
-  if (code != 200) {
-    char err[32]; snprintf(err, sizeof(err), T(STR_LINK_HTTP_ERR), code);
-    idPadSay(err, true);
-    return;
-  }
-  // Back or Cancel during the one LVGL pass above: the user left, so the
-  // spool found meanwhile is not linked behind their back.
-  if (!numPadOpen()) {
-    logSDf("Link by id: pad left during the lookup of spool %d, dropped", entered_id);
-    return;
-  }
-  // Found: the pad has said all it can, the warnings or the link take over.
-  idPadRelease();
-  id_input_open = false;
-
-  String existing = "";
-  if (!doc["extra"]["tag"].isNull()) {
-    existing = doc["extra"]["tag"].as<String>();
-    existing.replace("\"",""); existing.trim();
-  }
-  // A spool managed by SpoolLink has an empty tag field but is bound all the
-  // same. Kept apart from the tag field, because which of the two is set
-  // decides whether the warning offers to overwrite or to add.
-  String existing_cu = "";
-  if (!doc["extra"][CARD_UIDS_FIELD].isNull()) {
-    existing_cu = doc["extra"][CARD_UIDS_FIELD].as<String>();
-    existing_cu.replace("\"",""); existing_cu.trim();
-  }
-
-  bool found_in_list = false;
-  for (int i = 0; i < link_spool_count; i++) {
-    if (link_spools[i].id != entered_id) continue;
-    found_in_list = true;
-    // The row is already there, so nothing below appends one - and until the
-    // list cache that was the end of it, because the row was seconds old and
-    // held the spool's real tag values. A row out of the cache holds none.
-    // Left like that, the warning below would count the UIDs in the fresh
-    // document while doLinkPatch() reads this row through linkTargetValues(),
-    // finds it empty, takes the spool for unbound and writes a new list over
-    // the one it has. The document is in hand, so the row is made true here.
-    if (link_spools[i].from_cache) {
-      UnlinkedSpool &row = link_spools[i];
-      linkFillTagValues(row, doc.as<JsonObjectConst>());
-      row.remaining    = doc["remaining_weight"] | 0.0f;
-      row.total        = doc["filament"]["weight"] | 0.0f;
-      row.filament_id  = doc["filament"]["id"] | 0;
-      row.spool_weight = spoolTare(doc);
-      row.from_cache   = false;
-      logSDf("link: row of spool %d read fresh behind the numpad", entered_id);
-    }
-    break;
-  }
-  // A hand entered ID is appended to the list so the rest of the flow can look
-  // it up like any other spool. The list is either absent (no list loaded) or
-  // allocated to an exact fit by the fetch functions, so it has to be grown
-  // first - writing at link_spool_count without that was a heap overflow of one
-  // UnlinkedSpool past the end of the block.
-  if (!found_in_list && linkSpoolsEnsureCapacity(link_spool_count + 1)) {
-    UnlinkedSpool &s = link_spools[link_spool_count];
-    s.id = entered_id;
-    s.from_cache = false;   // read from the server a moment ago
-    // Typed in, not offered by the list, but judged as the list judges its
-    // rows: the question behind the number compares the row with the tag
-    // (showLinkConfirmPopup()), and without the article a spool the catalog's
-    // article number vouches for came up as "does not match", while the
-    // warning above (tagSpoolCompareTag()) found the same spool fine. Only in
-    // the Bambu flow, as the list's linkArticleHit() only knows an article
-    // there.
-    {
-      char tag_article[16];
-      tagSpoolTagArticle(tag_article, sizeof(tag_article));
-      const char* sp_article = doc["filament"]["article_number"] | "";
-      s.article_hit = is_bambu && tag_article[0] && strcasecmp(tag_article, sp_article) == 0;
-    }
-    // Same rule as the list fetch: too long is stored as empty, never cut.
-    linkFillTagValues(s, doc.as<JsonObjectConst>());
-    String mat = doc["filament"]["material"] | String("");
-    mat.trim(); strncpy(s.material, mat.c_str(), sizeof(s.material)-1);
-    s.material[sizeof(s.material)-1] = '\0';
-    String fname = doc["filament"]["name"] | String("?");
-    fname.trim(); strncpy(s.name, fname.c_str(), sizeof(s.name)-1);
-    s.name[sizeof(s.name)-1] = '\0';
-    String vnd = doc["filament"]["vendor"]["name"] | String("");
-    vnd.trim(); strncpy(s.vendor, vnd.c_str(), sizeof(s.vendor)-1);
-    s.vendor[sizeof(s.vendor)-1] = '\0';
-    String col = doc["filament"]["color_hex"] | String("");
-    col.trim();
-    if (col.length() > 0 && col[0] != '#') col = "#" + col;
-    strncpy(s.color_hex, col.c_str(), sizeof(s.color_hex)-1);
-    s.color_hex[sizeof(s.color_hex)-1] = '\0';
-    // The four numbers the list fetch fills and this path used to leave alone.
-    // link_spools[] comes from heap_caps_malloc, which does not zero, so a row
-    // rendered afterwards showed whatever the block held before, and the copy
-    // flow would have carried that straight into a new spool as its filament
-    // id. Read from the same document as everything above.
-    s.remaining    = doc["remaining_weight"] | 0.0f;
-    s.total        = doc["filament"]["weight"] | 0.0f;
-    s.filament_id  = doc["filament"]["id"] | 0;
-    s.spool_weight = spoolTare(doc);
-    link_spool_count++;
-  }
-
-  // While appending is possible neither store is being replaced, so both get
-  // the friendlier "add one" variant - the tag field's UID moves into the list
-  // and the new one joins it there. The list wins when both are set, because
-  // that is the one being written.
-  //
-  // Without it the tag field wins instead: overwriting it is the destructive
-  // case and has to be asked about first.
-  bool   ask_a = true;
-  String a_tag;
-  bool   a_add = false;
-  if (link_cu_ok && (existing_cu.length() > 0 || existing.length() > 0)) {
-    a_tag = existing_cu.length() > 0 ? existing_cu : existing;
-    a_add = true;
-  } else if (existing.length() > 0) {
-    a_tag = existing;
-  } else if (existing_cu.length() > 0) {
-    a_tag = existing_cu;
-  } else {
-    ask_a = false;
-  }
-
-  // The Bambu tag against the spool typed in, by the verdict every other link
-  // uses. First, because a wrong spool is wrong whether it is bound or not;
-  // the question about its tag follows from B once the difference is accepted.
-  if (is_bambu && strlen(g_tag.tray_uuid) == 32) {
-    s_warn_b_verdict = tagSpoolCompareTag(doc.as<JsonObjectConst>());
-    if (s_warn_b_verdict.any()) {
-      char why[32];
-      tagSpoolVerdictText(s_warn_b_verdict, why, sizeof(why));
-      logSDf("Link by id: spool %d does not match the tag (%s)", entered_id, why);
-      s_warn_b_then_a = ask_a;
-      s_warn_b_a_tag  = a_tag;
-      s_warn_b_a_add  = a_add;
-      showWarnPopupB(entered_id, is_bambu);
-      return;
-    }
-  }
-  if (ask_a) {
-    showWarnPopupA(entered_id, a_tag.c_str(), is_bambu, "", a_add);
-    return;
-  }
-  // A typed number can be a wrong number, so it gets the question a tap on the
-  // list gets: which spool it is, and whether to link it. It went straight to
-  // the link unless the spool was bound or did not match.
-  for (int i = 0; i < link_spool_count; i++) {
-    if (link_spools[i].id != entered_id) continue;
-    link_flow_is_bambu = is_bambu;
-    showLinkConfirmPopup(i);
-    return;
-  }
-  logSDf("Link by id: no room for the row of spool %d, linked without asking", entered_id);
-  doLinkPatch(entered_id, is_bambu);
-}
-
-// ============================================================
-//  LINK-FLOW: ZIFFERNBLOCK (Pfad 1 - ID eingeben)
-// ============================================================
-// The ID pad's answer line: a lookup under way, or why it did not work.
-// Nothing to say once the pad is gone.
-static void idPadSay(const char *text, bool refusal) {
-  if (id_input_open) numPadSetHint(text, refusal);
-}
-
-// The ID pad is the shared keypad; only this flow opens it while the flag
-// stands, so closing it here closes nobody else's.
-static void idPadRelease() {
-  if (id_input_open) numPadClose();
-}
-
-static bool onIdDone(const char *text) {
-  snprintf(link_id_input, sizeof(link_id_input), "%s", text);
-  if (!text[0]) {
-    idPadSay(T(STR_BTN_ENTER_ID), true);
-    return false;
-  }
-  const int id = atoi(text);
-  if (id <= 0) {
-    idPadSay(T(STR_LINK_ID_NOT_FOUND), true);
-    return false;
-  }
-  // HTTP and JSON do not belong in a callback: the loop asks the server.
-  if (id_popup_is_copy) {
-    if (!wifi_ok) {
-      idPadSay(T(STR_LINK_NO_WIFI), true);
-      return false;
-    }
-    copy_id_lookup_pending = id;
-  } else {
-    link_id_lookup_pending = id;
-    link_id_lookup_is_bambu = id_popup_is_bambu;
-  }
-  idPadSay(T(STR_LINK_CHECKING), false);
-  return false;   // open until the lookup answers
-}
-
-// Back and Cancel: the entry it was opened from shows again, the loop
-// clears the flags.
-static void onIdLeave() {
-  lv_obj_t *entry = id_popup_is_copy ? scr_copy_entry : scr_link_entry;
-}
-
-void showIdInputPopup(bool is_bambu, bool is_copy) {
-  logSDf("SHOW: IdInputPopup bambu=%d copy=%d", (int)is_bambu, (int)is_copy);
-  id_popup_is_bambu = is_bambu;
-  id_popup_is_copy  = is_copy;
-  // Which tag this is for, then where the id is found.
-  char ctx[48];
-  if (is_bambu) snprintf(ctx, sizeof(ctx), "Bambu  %s", g_tag.material[0] ? g_tag.material : "Tag");
-  else if (copyTaglessActive()) copyT(ctx, sizeof(ctx), STR_CTX_NO_TAG);
-  else          snprintf(ctx, sizeof(ctx), "UID: %.14s", link_tag_uid);
-  char where[96];
-  backendText(T(STR_ID_PAD_WHERE), where, sizeof(where));
-  char hint[160];
-  snprintf(hint, sizeof(hint), "%s\n%s", ctx, where);
-
-  NumPadSpec spec = {};
-  spec.title      = T(is_copy ? STR_ID_PAD_COPY_TITLE : STR_ID_PAD_LINK_TITLE);
-  spec.hint       = hint;
-  spec.unit       = "";
-  spec.primary    = T(STR_IDPAD_SEARCH);
-  spec.initial    = "";
-  spec.max_chars  = ID_PAD_MAX_DIGITS;
-  spec.help_title = -1;
-  spec.on_done    = onIdDone;
-  spec.on_leave   = onIdLeave;
-  idPadRelease();
-  showNumPad(spec);
-  id_input_open = true;  // suppress NFC Spoolman query while the pad is open
-}
-
-void closeIdInputPopup() {
-  idPadRelease();
-  id_input_open = false;
-  link_id_lookup_pending = 0;  // cancel any pending lookup when the pad closes
-  copy_id_lookup_pending = 0;
 }
 
 // ============================================================
@@ -2866,7 +2408,6 @@ static void linkSuggestFlowBegin(bool is_bambu) {
   link_selected_material_full[0] = 0;
   link_stage3_shown = false;
   link_flow_is_bambu = is_bambu;
-  link_id_input[0] = '\0';
   copy_flow_via_list = false;
   // An NTAG's link holds its UID, as the entry popup does.
   if (!is_bambu) snprintf(s_link_uid_hold, sizeof(s_link_uid_hold), "%s", link_tag_uid);
@@ -3443,7 +2984,6 @@ void showLinkEntryPopup(bool is_bambu) {
   link_stage3_shown = false;
   closeLinkEntryPopup();
   link_flow_is_bambu = is_bambu;
-  link_id_input[0]   = '\0';
   // A copy through the picker left by some way that does not reset it must
   // not turn this link into a copy.
   copy_flow_via_list = false;
@@ -3500,10 +3040,7 @@ void showLinkEntryPopup(bool is_bambu) {
     // list or the vendor picker opens.
     link_list_fetch_pending = true;
   });
-  entryBottomRow(scr_link_entry, T(STR_BTN_ENTER_ID), [](lv_event_t *e) {
-    link_id_input[0] = '\0';
-    showIdInputPopup(link_flow_is_bambu);
-  }, [](lv_event_t *e) {
+  entryBottomRow(scr_link_entry, [](lv_event_t *e) {
     link_popup_dismissed = true;
     closeLinkEntryPopup();
   });
@@ -3515,7 +3052,6 @@ void showLinkEntryPopup(bool is_bambu) {
 void closeLinkList() {
   releaseScreen(&scr_link_list);
   releaseScreen(&scr_link_entry);
-  idPadRelease();
   releaseScreen(&scr_link_vendor);
   releaseScreen(&scr_link_mat);
   releaseScreen(&scr_link_mat_sub);
@@ -3548,7 +3084,7 @@ void hideSpoolFlowOverlays() {
   // stayed drawn on top of whatever was built next, with rows pointing into
   // the freed list.
   lv_obj_t *const link_scr[] = {
-    scr_link_entry, scr_link_warn_a, scr_link_warn_b,
+    scr_link_entry, scr_link_warn_a,
     scr_link_vendor, scr_link_mat, scr_link_mat_sub, scr_link_spools,
     scr_link_list, scr_link_confirm, scr_tag_move,
     scr_copy_entry, scr_copy_list, scr_copy_confirm, tagCreatePopupScreen(),
@@ -3559,9 +3095,6 @@ void hideSpoolFlowOverlays() {
       lv_obj_add_flag(link_scr[i], LV_OBJ_FLAG_HIDDEN);
       link_overlays_close_pending = true;
     }
-  // The ID pad is the shared keypad (num_pad.h), hidden by navigation; its
-  // flags still have to be cleared with the rest of the flow.
-  if (id_input_open) link_overlays_close_pending = true;
 
   linkSpoolsFree();
 }
@@ -3696,11 +3229,9 @@ void handleSpoolFlowDeferredActions() {
   // ---- what the flow's buttons parked ----------------------------------
   if (link_patch_pending) {
     link_patch_pending = false;
-    // The warning popups and the numpad go first; doLinkPatch() then reaches
-    // the backend and repaints the main screen.
+    // The warning popup goes first; doLinkPatch() then reaches the backend
+    // and repaints the main screen.
     releaseScreen(&scr_link_warn_a);
-    releaseScreen(&scr_link_warn_b);
-    closeIdInputPopup();
     doLinkPatch(link_patch_id, link_patch_bambu);
   }
   if (link_list_fetch_pending) {
@@ -3773,9 +3304,9 @@ void handleSpoolFlowDeferredActions() {
       !isTagWritePopupOpen() && strcmp(tagWriteState(), "pending") != 0) {
     const int id = secondtag_after_link_id;
     secondtag_after_link_id = 0;
-    // Not on top of the numpad or the link entry. Both own the reader for
-    // their own purpose, and the popup would take the next tag away from them.
-    if (isConfirmPopupOpen() || isSpoolFlowIdInputOpen() || isSpoolFlowLinkEntryOpen()) {
+    // Not on top of the link entry. It owns the reader for its own purpose,
+    // and the popup would take the next tag away from it.
+    if (isConfirmPopupOpen() || isSpoolFlowLinkEntryOpen()) {
       logSDf("TAG2: not asking for spool %d, another popup has the screen", id);
     } else {
       showSecondTagPopup(id, g_tag.uid_str);
@@ -3788,40 +3319,6 @@ void handleSpoolFlowDeferredActions() {
     nativemissing_pending = false;
     logSD("Link: selected tag source missing on this server, said so");
     showInfoPopup(STR_TF_NOREL_TITLE, STR_TF_NOREL_TEXT, INFO_WARN);
-  }
-  if (show_id_input_pending) {
-    show_id_input_pending = false;
-    idPadRelease();
-    id_input_open = false;
-    link_id_lookup_pending = 0;
-    copy_id_lookup_pending = 0;
-    // Clean up entry popups if they were hidden by X button
-    if (scr_copy_entry && (lv_obj_has_flag(scr_copy_entry, LV_OBJ_FLAG_HIDDEN))) {
-      lv_obj_del(scr_copy_entry); scr_copy_entry = nullptr;
-    }
-    if (scr_link_entry && (lv_obj_has_flag(scr_link_entry, LV_OBJ_FLAG_HIDDEN))) {
-      lv_obj_del(scr_link_entry); scr_link_entry = nullptr;
-    }
-  }
-  if (show_id_input_rebuild) {
-    show_id_input_rebuild = false;
-    link_id_lookup_pending = 0;
-    copy_id_lookup_pending = 0;
-    link_id_input[0] = '\0';
-    // The old numpad goes first. From the loop this may be synchronous, and
-    // it should be: the new one is built a few lines down, and two numpads
-    // in the pool at once is room the spool list would have used.
-    idPadRelease();
-    // Free the link_spools buffer grown during the failed lookup so the next
-    // lookup starts with a clean slate and no out-of-bounds risk.
-    linkSpoolsFree();
-    // Pump LVGL twice to flush all residual events from the deleted screen.
-    lv_timer_handler();
-    lv_timer_handler();
-    // Clear all pending flags AFTER pump; residual confirm callbacks may have re-set them.
-    link_id_lookup_pending = 0;
-    copy_id_lookup_pending = 0;
-    showIdInputPopup(link_flow_is_bambu);
   }
   if (newtag_open_pending) {
     newtag_open_pending = false;
@@ -3844,61 +3341,7 @@ void handleSpoolFlowDeferredActions() {
                         copy_confirm_remaining, copy_confirm_initial, copy_confirm_spool_w,
                         &copy_confirm_look);
   }
-  // link_id_lookup_pending removed - direct call in callback (was causing PANIC)
-  if (link_id_lookup_pending > 0 && scr_link_warn_a == nullptr && scr_link_warn_b == nullptr) {
-    int pid = link_id_lookup_pending;
-    bool pbambu = link_id_lookup_is_bambu;
-    link_id_lookup_pending = 0;
-    // The pad stays open during the lookup: a refusal is written into its
-    // answer line, and only a spool that was found closes it.
-    linkIdLookupAndPatch(pid, pbambu);
-  }
-  if (copy_id_lookup_pending > 0) {
-    int cid = copy_id_lookup_pending;
-    copy_id_lookup_pending = 0;
-    // Fetch spool data for copy confirm - done in loop to avoid stack overflow in lambda.
-    JsonDocument cdoc;
-    DeserializationError derr2 = DeserializationError::Ok;
-    int hcode = serverReachNote(backendGetSpoolJson(cfg_spoolman_base, cid, cdoc, 5000, &derr2), true);
-    if (hcode != 200) {
-      idPadSay(T(serverReachIsNetworkFailure(hcode) ? STR_NO_CONNECTION : STR_LINK_ID_NOT_FOUND),
-               true);
-    } else {
-      if (!derr2) {
-        int cfid   = cdoc["filament"]["id"] | 0;
-        float cini = cdoc["filament"]["weight"] | 1000.0f;
-        float cspw = spoolTare(cdoc);
-        float crem = cdoc["remaining_weight"] | 0.0f;
-        const char *cfname = cdoc["filament"]["name"] | "?";
-        const char *cfmat  = cdoc["filament"]["material"] | "";
-        const char *cfvnd  = cdoc["filament"]["vendor"]["name"] | "";
-        char ctmpl[80];
-        char cjoined[64];
-        joinMaterialName(cfmat, cfname, cjoined, sizeof(cjoined));
-        snprintf(ctmpl, sizeof(ctmpl), "%s (%s)", cjoined, cfvnd);
-        idPadRelease();
-        id_input_open = false;   // the pad is gone; NFC lookups may run again
-        CopyLook look = {};
-        snprintf(look.material, sizeof(look.material), "%s", cfmat);
-        snprintf(look.name,     sizeof(look.name),     "%s", cfname);
-        snprintf(look.vendor,   sizeof(look.vendor),   "%s", cfvnd);
-        const char *ccol = cdoc["filament"]["color_hex"] | "";
-        if (ccol[0] == '#') ccol++;
-        if (ccol[0]) snprintf(look.color_hex, sizeof(look.color_hex), "#%s", ccol);
-        showCopyConfirmPopup(cid, cfid, ctmpl, crem, cini, cspw, &look);
-      } else {
-        idPadSay(T(STR_LINK_JSON_ERR), true);
-      }
-    }
-  }
-}
 
-void setSpoolFlowIdInputOpen(bool open) {
-  id_input_open = open;
-}
-
-bool isSpoolFlowIdInputOpen() {
-  return id_input_open;
 }
 
 bool isSpoolFlowLinkEntryOpen() {

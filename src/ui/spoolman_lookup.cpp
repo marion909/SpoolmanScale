@@ -860,7 +860,6 @@ void spoolmanRecheckTick() {
     // A server marked down is asked by the health check alone, which marks it
     // up again.
     if (!sm_reachable) return;
-    if (isSpoolFlowIdInputOpen()) return;   // the user is busy picking a spool
 
     if (!recheckDue()) return;
     // FilaMan keeps one "list stopped short" flag for everything off the loop:

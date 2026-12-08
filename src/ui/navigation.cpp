@@ -29,7 +29,6 @@
 #include "ui/header_status.h"
 #include "ui/settings_screen.h"
 #include "ui/spool_flow.h"
-#include "ui/spool_id_pad.h"
 #include "ui/tag_view.h"
 
 
@@ -93,7 +92,6 @@ void hideAllOverlays() {
   closeNfcResetHint();
   closeFactoryResetPopup();
   closeMoreInfoPopups();
-  closeSpoolIdPad();
   closeTagView();
 }
 
@@ -126,7 +124,6 @@ void showMainScreen() {
   // Logged, because an unexpected call from somewhere in the middle of the
   // chain would silently drop the setup back to menu behaviour.
   setSetupActive(false, "main screen shown");
-  setSpoolFlowIdInputOpen(false);
   hideAllOverlays();
 
   if (scr_settings)    { lv_obj_del(scr_settings);    scr_settings    = nullptr; }

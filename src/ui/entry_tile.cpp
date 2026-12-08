@@ -87,12 +87,7 @@ static lv_obj_t* entryLowButton(lv_obj_t* parent, const EntryRect& r, const char
   return b;
 }
 
-void entryBottomRow(lv_obj_t* parent, const char* id_caption, lv_event_cb_t id_cb,
-                    lv_event_cb_t cancel_cb) {
-  const lv_coord_t half_w = (ENTRY_ROW_W - ENTRY_GAP) / 2;
-  const EntryRect id_r = { ENTRY_X, ENTRY_LOW_Y, half_w, ENTRY_LOW_H };
-  const EntryRect cancel_r = { (lv_coord_t)(ENTRY_X + half_w + ENTRY_GAP), ENTRY_LOW_Y,
-                               half_w, ENTRY_LOW_H };
-  entryLowButton(parent, id_r, id_caption, false, id_cb);
+void entryBottomRow(lv_obj_t* parent, lv_event_cb_t cancel_cb) {
+  const EntryRect cancel_r = { ENTRY_X, ENTRY_LOW_Y, ENTRY_ROW_W, ENTRY_LOW_H };
   styleLeaveButton(entryLowButton(parent, cancel_r, T(STR_CANCEL), true, cancel_cb));
 }

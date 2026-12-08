@@ -78,7 +78,6 @@ extern int            link_spool_count;
 extern int            link_spools_capacity;
 void linkSpoolsFree();
 
-extern char link_id_input[8];
 
 // The copy confirmation, raised from a row of the copy list or of the link
 // flow's picker in copy mode, opened by the link flow's deferred handler.

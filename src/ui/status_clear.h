@@ -4,8 +4,8 @@
 //  THE CLEAR BUTTON IN THE STATUS LINE
 //
 //  A small x right behind the status text, for a spool that stays on screen
-//  although nothing holds it there any more: one shown by its id, and one
-//  whose tag was lifted while the display waits out NO_TAG_CLEAR_MS. It sits
+//  although nothing holds it there any more: one whose tag was lifted while
+//  the display waits out NO_TAG_CLEAR_MS. It sits
 //  behind the text rather than at the end of the bar, so the address and the
 //  scan counter stay where they are.
 //

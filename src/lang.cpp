@@ -20,9 +20,6 @@ const char* const STRINGS[][3] = {
   { "Zurück",
     "Back",
     "Zpět" },  // STR_BACK
-  { "ID neu eingeben",
-    "Enter new ID",
-    "Zadat nové ID" },  // STR_ENTER_NEW_ID
 
   // Mainscreen Labels
   { "App",
@@ -267,27 +264,12 @@ const char* const STRINGS[][3] = {
   { "Unbekannte Spule",
     "Unknown spool",
     "Neznámá cívka" },  // STR_LINK_NTAG_TITLE
-  { "Spool-ID eingeben",
-    "Enter Spool-ID",
-    "Zadat ID cívky" },  // STR_BTN_ENTER_ID
   { "Aus Liste wählen",
     "Choose from list",
     "Vybrat ze seznamu" },  // STR_BTN_FROM_LIST
-  { "Prüfe...",
-    "Checking...",
-    "Kontroluji..." },  // STR_LINK_CHECKING
-  { "ID nicht gefunden",
-    "ID not found",
-    "ID nenalezeno" },  // STR_LINK_ID_NOT_FOUND
-  { "HTTP Fehler %d",
-    "HTTP Error %d",
-    "Chyba HTTP %d" },  // STR_LINK_HTTP_ERR
   { "JSON Fehler",
     "JSON error",
     "Chyba JSON" },  // STR_LINK_JSON_ERR
-  { "Kein WLAN",
-    "No WiFi",
-    "Žádná Wi-Fi" },  // STR_LINK_NO_WIFI
   { LV_SYMBOL_WARNING "  Spule bereits verknüpft",
     LV_SYMBOL_WARNING "  Tag already assigned!",
     LV_SYMBOL_WARNING "  Tag je už přiřazen!" },  // STR_WARN_A_TITLE
@@ -306,9 +288,9 @@ const char* const STRINGS[][3] = {
   { "Keine Materialien gefunden.",
     "No materials found.",
     "Žádné materiály nenalezeny." },  // STR_NO_MATERIALS
-  { "Keine passenden Spulen.\nBitte per ID verknüpfen.",
-    "No matching spools.\nPlease link via ID.",
-    "Žádné odpovídající cívky.\nPropojte prosím přes ID." },  // STR_NO_SPOOLS
+  { "Keine passenden Spulen.",
+    "No matching spools.",
+    "Žádné odpovídající cívky." },  // STR_NO_SPOOLS
   { "Verknüpfen?",
     "Link this spool?",
     "Propojit tuto cívku?" },  // STR_CONFIRM_LINK
@@ -523,9 +505,6 @@ const char* const STRINGS[][3] = {
   { "Spule kopieren",
     "Copy spool",
     "Kopírovat cívku" },  // STR_COPY_TITLE
-  { "Spulen-ID eingeben",
-    "Enter spool ID",
-    "Zadat ID cívky" },  // STR_COPY_ID_BTN
   { "Aktive Spulen",
     "Active spools",
     "Aktivní cívky" },  // STR_COPY_ACTIVE_BTN
@@ -1613,9 +1592,6 @@ const char* const STRINGS[][3] = {
   { "Spulen-ID",
     "Spool ID",
     "ID cívky" },  // STR_W_TAG_SPOOLID
-  { "Fertig",
-    "Done",
-    "Hotovo" },  // STR_W_T2_DONE_BTN
   { "Für das Update %s muss der Speicherbereich für die Firmware vergrößert werden. Das geht nur einmalig per USB-Kabel über den Web-Flasher: etwa 2 Minuten, alle Einstellungen bleiben erhalten. Danach kommen Updates wieder wie gewohnt drahtlos.",
     "For the update %s, the storage area for the firmware has to be enlarged. That only works once over a USB cable with the web flasher: about 2 minutes, every setting is kept. After that, updates arrive over the air as usual.",
     "Pro aktualizaci %s je nutné zvětšit oblast paměti pro firmware. To jde jen jednou přes USB kabel webovým flasherem: asi 2 minuty, všechna nastavení zůstanou. Pak aktualizace přicházejí opět bezdrátově." },  // STR_PART_HINT_BLOCKED
@@ -1889,30 +1865,6 @@ const char* const STRINGS[][3] = {
   { "%s | leer %.0f g",
     "%s | empty %.0f g",
     "%s | prázdná %.0f g" },  // STR_COPY_CARD_TARE
-  { "Spule per ID",
-    "Spool by ID",
-    "Cívka podle ID" },  // STR_BTN_SPOOL_BY_ID
-  { "Die ID steht in der App bei der Spule. Ohne Tag wird das Gewicht nur gespeichert, wenn du \"Gewicht updaten\" tippst.",
-    "The ID is shown with the spool in the app. Without a tag the weight is saved only when you tap \"Update Weight\".",
-    "ID najdete u cívky v aplikaci. Bez tagu se hmotnost uloží jen po klepnutí na „Uložit hmotnost“." },  // STR_IDPAD_INFO
-  { "Suchen",
-    "Search",
-    "Hledat" },  // STR_IDPAD_SEARCH
-  { "Suche ...",
-    "Searching ...",
-    "Hledám ..." },  // STR_IDPAD_SEARCHING
-  { "Diese Spule",
-    "This spool",
-    "Tato cívka" },  // STR_IDPAD_THIS_SPOOL
-  { "Keine Spule mit ID %d",
-    "No spool with ID %d",
-    "Žádná cívka s ID %d" },  // STR_IDPAD_NOT_FOUND
-  { "Ziffern prüfen und erneut suchen.",
-    "Check the digits and search again.",
-    "Zkontrolujte číslice a hledejte znovu." },  // STR_IDPAD_NOT_FOUND_HINT
-  { "Per ID geladen - kein Tag",
-    "Loaded by ID - no tag",
-    "Načteno podle ID - bez tagu" },  // STR_ID_SPOOL_STATUS
   { "Kein leerer Tag. Er wurde nicht verändert.",
     "Not a blank tag. It was left as it is.",
     "Tag není prázdný. Zůstal beze změny." },  // STR_TW_ERR_NOT_BLANK
@@ -2192,15 +2144,6 @@ const char* const STRINGS[][3] = {
   { "Messwert: %.0f",
     "Reading: %.0f",
     "Hodnota: %.0f" },  // STR_CAL_LIVE_RAW
-  { "Spule per ID verknüpfen",
-    "Link spool by ID",
-    "Propojit cívku podle ID" },  // STR_ID_PAD_LINK_TITLE
-  { "Spule per ID kopieren",
-    "Copy spool by ID",
-    "Kopírovat cívku podle ID" },  // STR_ID_PAD_COPY_TITLE
-  { "Die ID steht in der App bei der Spule.",
-    "The ID is shown with the spool in the app.",
-    "ID najdete u cívky v aplikaci." },  // STR_ID_PAD_WHERE
   { "Dichte unbekannt, bitte eingeben",
     "Density unknown, please enter it",
     "Hustota neznámá, zadejte ji" },  // STR_TAGNEW_NEEDS_DENSITY
@@ -2240,24 +2183,6 @@ const char* const STRINGS[][3] = {
   { "Die Waage konnte das Gewicht nicht speichern. Bitte noch einmal senden.",
     "The scale could not store the weight. Please send it again.",
     "Váha nemohla hmotnost uložit. Odešlete ji prosím znovu." },  // STR_WEIGHT_NOT_SAVED_TEXT
-  { "Neue Spule",
-    "New spool",
-    "Nová cívka" },  // STR_IDPAD_NEW
-  { "Ohne Tag: Vorlage wählen oder neu anlegen",
-    "No tag: pick a template or create a new one",
-    "Bez tagu: vyberte vzor nebo vytvořte novou" },  // STR_COPY_CTX_TAGLESS
-  { "Ohne Tag",
-    "No tag",
-    "Bez tagu" },  // STR_CTX_NO_TAG
-  { "Spule angelegt",
-    "Spool created",
-    "Cívka vytvořena" },  // STR_NEWSPOOL_DONE
-  { "Ohne Tag findest du sie nur über diese Nummer. Schreib sie auf die Spule.",
-    "Without a tag, this number is the only way back to it. Write it on the spool.",
-    "Bez tagu je toto číslo jediná cesta zpět k ní. Napište si ho na cívku." },  // STR_NEWSPOOL_HINT_WRITE
-  { "Ohne Tag findest du sie nur über diese Nummer, mit \"Spule per ID\".",
-    "Without a tag, this number is the only way back to it, with \"Spool by ID\".",
-    "Bez tagu je toto číslo jediná cesta zpět k ní, přes „Cívka podle ID“." },  // STR_NEWSPOOL_HINT_NOT_SHOWN
   // Weight button (weight_button.cpp): a tag is read but the pad weighs too
   // little for its spool, so nothing is written.
   { "Spule fehlt",

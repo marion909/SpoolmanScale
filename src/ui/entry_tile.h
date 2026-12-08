@@ -25,6 +25,5 @@ EntryRect entryTileRect(int i, int n);
 lv_obj_t* entryTile(lv_obj_t* parent, const EntryRect& r, const char* symbol,
                     const char* caption, lv_event_cb_t cb);
 
-// The low row: the spool ID on the left, Cancel on the right.
-void entryBottomRow(lv_obj_t* parent, const char* id_caption, lv_event_cb_t id_cb,
-                    lv_event_cb_t cancel_cb);
+// The low row: Cancel across the width.
+void entryBottomRow(lv_obj_t* parent, lv_event_cb_t cancel_cb);

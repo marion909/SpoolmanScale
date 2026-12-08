@@ -159,9 +159,9 @@ lv_obj_t* labelOneLine(lv_obj_t* parent, const char* text, const lv_font_t* font
 // the font is set, directly or through a style.
 void labelDotLine(lv_obj_t* l, lv_coord_t w);
 
-// A key of the number pads (tare_entry.cpp, price_pad.cpp, spool_id_pad.cpp):
+// A key of the number pads (tare_entry.cpp, price_pad.cpp):
 // a flat button with a soft outline, and its caption centred in it. One look
-// for the three pads.
+// for the two pads.
 lv_obj_t* padButton(lv_obj_t* parent, int x, int y, int w, int h, uint32_t bg, uint32_t bg_pressed);
 
 // A question's frame: the dimmed screen in *slot (an earlier one released

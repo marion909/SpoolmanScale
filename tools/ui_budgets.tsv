@@ -387,19 +387,6 @@ STR_PCP_SENT_TITLE	20	360	NEVER	src/ui/pc_print_popup.cpp answer title
 STR_PCP_FAIL_TITLE	20	360	NEVER	src/ui/pc_print_popup.cpp answer title
 STR_PCP_SENT_TEXT	16	360	WRAP:4	src/ui/pc_print_popup.cpp answer text
 STR_PCP_NO_ROUTE	16	360	WRAP:4	src/ui/pc_print_popup.cpp answer text
-# --- spool by id (ui/spool_id_pad.cpp, app/id_spool.cpp) ---------------------
-# Main screen button 202 px, the label carries the keyboard icon and two spaces.
-STR_BTN_SPOOL_BY_ID	16	166	NEVER	src/ui/spool_id_pad.cpp buildSpoolByIdButton, 202 px minus icon
-STR_BTN_SPOOL_BY_ID	14	460	NEVER	src/ui/spool_id_pad.cpp pad title, centred
-# The answer column is 168 px, its texts sit 10 px in from either side.
-STR_IDPAD_INFO	12	148	WRAP:8	src/ui/spool_id_pad.cpp answer column above the action button
-STR_IDPAD_SEARCH	16	160	NEVER	src/ui/spool_id_pad.cpp action button, 168 px
-STR_IDPAD_THIS_SPOOL	16	160	NEVER	src/ui/spool_id_pad.cpp action button, 168 px
-STR_IDPAD_SEARCHING	14	148	NEVER	src/ui/spool_id_pad.cpp answer card
-STR_IDPAD_NOT_FOUND	14	148	WRAP:3	src/ui/spool_id_pad.cpp answer card, %d up to six digits
-STR_IDPAD_NOT_FOUND_HINT	12	148	WRAP:5	src/ui/spool_id_pad.cpp answer card under the verdict
-# Status line, narrow variant 262, minus the clear button (40) and its gap (8).
-STR_ID_SPOOL_STATUS	14	214	NEVER	src/app/id_spool.cpp lbl_status, clear button behind it
 # Colour tile: the kind right of the codes. Two codes "#RRGGBBAA  #RRGGBBAA" at
 # font 16 end near x 214, the label ends at 426; 180 keeps a gap between them.
 STR_COLOR_TILE_TWO	14	180	NEVER	src/ui/color_tile_popup.cpp kind beside the codes
@@ -497,8 +484,6 @@ STR_SETUP_DONE_UNCAL	16	220	NEVER	src/ui/setup_done_screen.cpp row title
 STR_SETUP_DONE_HINT	14	456	NEVER	src/ui/setup_done_screen.cpp line over the bar
 STR_SETUP_GO	16	440	NEVER	src/ui/setup_frame.cpp main bar button
 STR_BTN_WIFI_CHANGE	16	134	NEVER	src/ui/wifi_connect_view.cpp quiet bar button
-STR_ID_PAD_LINK_TITLE	18	330	NEVER	src/ui/num_pad.cpp header title between back and close
-STR_ID_PAD_COPY_TITLE	18	330	NEVER	src/ui/num_pad.cpp header title between back and close
 STR_DENSITY_TAKE	18	120	NEVER	src/ui/tag_create_popup.cpp 140 px answer button (TCP_ANSWER_W), 10 px air each side
 STR_DENSITY_CHANGE	14	200	NEVER	src/ui/spool_options_popup.cpp value of the density row
 # --- the online services -----------------------------------------------------
@@ -509,11 +494,6 @@ STR_ONLINE_OTHER_SUB	14	320	NEVER	src/ui/online_screen.cpp row, second line
 STR_ONLINE_SERVICE	16	380	NEVER	src/ui/backend_screen.cpp address row title
 STR_ONLINE_ACCOUNT	14	64	NEVER	src/ui/backend_screen.cpp credential line from x 250 to the 466 px edge: label 64 + 6 + value 146
 STR_ONLINE_PRO	14	146	NEVER	src/ui/backend_screen.cpp credential line, the value beside STR_ONLINE_ACCOUNT
-STR_IDPAD_NEW	16	136	NEVER	src/ui/spool_id_pad.cpp action button after a plus sign, 168 px
-STR_COPY_CTX_TAGLESS	14	450	NEVER	src/ui/copy_flow.cpp New / Copy context line
-STR_NEWSPOOL_HINT_WRITE	16	360	WRAP:3	src/ui/new_spool_done_popup.cpp card sentence
-STR_NEWSPOOL_HINT_LABEL	16	360	WRAP:3	src/ui/new_spool_done_popup.cpp card sentence
-STR_NEWSPOOL_HINT_NOT_SHOWN	16	360	WRAP:3	src/ui/new_spool_done_popup.cpp card sentence
 STR_TW_CFS_DATA_TITLE	20	360	NEVER	src/ui/tag_write_popup.cpp buildAsk title, BOX_W - 40
 STR_TW_CFS_DATA_HINT	16	360	WRAP:4	src/ui/tag_write_popup.cpp buildAsk hint, BOX_W - 40, %s is one of the three descriptions
 STR_TW_CFS_DATA_CFS	16	360	NEVER	src/ui/tag_write_popup.cpp description inside STR_TW_CFS_DATA_HINT (a wrapping 360 px line)

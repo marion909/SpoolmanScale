@@ -361,7 +361,7 @@ void tagMismatchTick() {
   // The second tag question is in that list for a further reason: it is
   // waiting for a tag to change, and this popup goes up precisely because one
   // did. Both at once would ask about the same tag twice.
-  if (isConfirmPopupOpen() || isSpoolFlowIdInputOpen() ||
+  if (isConfirmPopupOpen() ||
       isSpoolFlowLinkEntryOpen() || isSecondTagPopupOpen())
     return;
 

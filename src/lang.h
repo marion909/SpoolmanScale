@@ -23,7 +23,6 @@ enum StringID {
   // Navigation
   STR_CANCEL,
   STR_BACK,
-  STR_ENTER_NEW_ID,
 
   // Mainscreen Labels
   STR_LBL_SPOOLMAN,
@@ -135,13 +134,8 @@ enum StringID {
   // Link Flow
   STR_LINK_BAMBU_TITLE,
   STR_LINK_NTAG_TITLE,
-  STR_BTN_ENTER_ID,
   STR_BTN_FROM_LIST,
-  STR_LINK_CHECKING,
-  STR_LINK_ID_NOT_FOUND,
-  STR_LINK_HTTP_ERR,
   STR_LINK_JSON_ERR,
-  STR_LINK_NO_WIFI,
   STR_WARN_A_TITLE,
   STR_BTN_OVERWRITE,
   STR_VENDOR_TITLE,
@@ -256,7 +250,6 @@ enum StringID {
   // Copy spool flow
   STR_BTN_COPY_SPOOL,
   STR_COPY_TITLE,
-  STR_COPY_ID_BTN,
   STR_COPY_ACTIVE_BTN,
   STR_COPY_ARCHIVED_BTN,
   STR_COPY_CONFIRM_TITLE,
@@ -696,7 +689,6 @@ enum StringID {
   STR_W_TAG_SPOOLID,
   // Tag page: status while writing
   // Tag page: the second tag, driving the scale's own flow
-  STR_W_T2_DONE_BTN,
   // Tag page: the scale's write question, answered here
   // Tag page: a write the scale did not take
   // Label: the date line, and the test label
@@ -827,15 +819,6 @@ enum StringID {
 
   // Printing on the PC through FilaMan (ui/pc_print_popup.cpp)
 
-  // Spool by ID (ui/spool_id_pad.cpp, app/id_spool.cpp)
-  STR_BTN_SPOOL_BY_ID,        // the main screen's left slot while empty, and the pad's title
-  STR_IDPAD_INFO,             // beside the keys: where the id is, and that nothing saves on its own
-  STR_IDPAD_SEARCH,           // the pad's action button before a spool was found
-  STR_IDPAD_SEARCHING,        // in the answer column while the server is asked
-  STR_IDPAD_THIS_SPOOL,       // the action button once the spool is shown
-  STR_IDPAD_NOT_FOUND,        // %d: the id that was typed
-  STR_IDPAD_NOT_FOUND_HINT,   // under it
-  STR_ID_SPOOL_STATUS,        // the status line while a spool is shown by its id
   // Creality CFS tags
   STR_TW_ERR_NOT_BLANK,
   STR_TW_CFS_REPLACE,
@@ -919,9 +902,6 @@ enum StringID {
   STR_SETUP_GO,
   STR_CAL_LIVE_G,
   STR_CAL_LIVE_RAW,
-  STR_ID_PAD_LINK_TITLE,
-  STR_ID_PAD_COPY_TITLE,
-  STR_ID_PAD_WHERE,
   STR_TAGNEW_NEEDS_DENSITY,
   STR_TAGNEW_DENSITY_BTN,
   STR_DENSITY_PAD_TITLE,
@@ -937,12 +917,6 @@ enum StringID {
   STR_WEIGHT_NOT_SAVED_TEXT,
 
 
-  STR_IDPAD_NEW,              // the pad's action while the field is empty, after a plus sign
-  STR_COPY_CTX_TAGLESS,       // New / Copy opened for a spool without a tag
-  STR_CTX_NO_TAG,             // the copy-by-id pad's first hint line without a tag
-  STR_NEWSPOOL_DONE,          // title of the card after a spool without a tag was created
-  STR_NEWSPOOL_HINT_WRITE,    // its sentence without a printer
-  STR_NEWSPOOL_HINT_NOT_SHOWN,// its sentence when the new spool is not on the display
   // Weight button: a tag is read but the pad is too light for its spool
   STR_WB_NO_SPOOL,
   // Busy card while a MIFARE (CFS) tag is written: title and hint

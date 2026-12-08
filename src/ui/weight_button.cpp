@@ -6,7 +6,6 @@
 #include <cstdio>
 
 #include "app/app_state.h"
-#include "app/id_spool.h"
 #include "hardware/sd_logger.h"
 #include "services/auto_weight_state.h"
 #include "services/backend_api.h"
@@ -127,7 +126,7 @@ void weightButtonFill(uint32_t remaining_ms) {
 }
 
 void weightButtonIdle() {
-  weightButtonShow((g_auto_weight && !idSpoolActive()) ? WL_AUTO : WL_MANUAL);
+  weightButtonShow(g_auto_weight ? WL_AUTO : WL_MANUAL);
 }
 
 WeightLook weightButtonLook() { return s_look; }

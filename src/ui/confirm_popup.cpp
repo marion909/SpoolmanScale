@@ -17,7 +17,6 @@
 #include "services/tag_write.h"
 #include "more_info_screen.h"
 #include "app/deferred_actions.h"
-#include "app/id_spool.h"
 #include "tare_entry.h"
 #include "weight_button.h"
 #include "weight_popup.h"

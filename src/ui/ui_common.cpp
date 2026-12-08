@@ -38,7 +38,6 @@ bool uiModalWaiting() {
       || isTareEntryOpen()
       || isTareMissingOpen()
       || isSpoolWeightScopeOpen()
-      || isSpoolFlowIdInputOpen()
       || isSpoolFlowLinkEntryOpen()
       || isSecondTagPopupOpen()
       || isSpoolFlowTagMoveOpen();

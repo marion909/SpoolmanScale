@@ -74,7 +74,6 @@
 #include "ui/confirm_popup.h"
 #include "ui/tare_entry.h"
 #include "ui/tare_missing_popup.h"
-#include "ui/new_spool_done_popup.h"
 #include "ui/weight_popup.h"
 #include "services/weight_write_rules.h"
 #include "ui/connection_screen.h"
@@ -107,9 +106,7 @@
 #include "lang.h"
 #include "ui/theme.h"
 #include "ui/unknown_spool_popup.h"
-#include "ui/spool_id_pad.h"
 #include "ui/status_scroll.h"
-#include "app/id_spool.h"
 #include "ui/status_clear.h"
 #include "app/wifi_fallback.h"
 #include "ui/wifi_saved_screen.h"
@@ -379,27 +376,7 @@ unsigned long apploop::last_tag_seen_ms = 0;    // last NFC detection
 static unsigned long last_scale_ms = 0;
 static int  loc_popup_pending_id = -1;              // debounced popup: sm_id scheduled, fires after LOC_DEBOUNCE_MS
 
-// A spool shown by its id has no tag to leave the reader, so its own lift
-// raises the questions a lifted tag gets, by the same switches, and the block
-// in appLoop() asks them as it does for a tag. The tag path is untouched.
-// One rule is the id's own: the AMS question only follows a weight sent with
-// "Update weight". The settled reading the tag path stands in would be a
-// weight written, unasked, to a spool picked by a typed number.
-static void idSpoolLiftQuestions() {
-  float load_g = 0.0f;
-  if (!idSpoolTakeLift(&load_g)) return;
-  if (!wifi_ok || !sm_found || sm_archived || sm_id <= 0) return;
-  // The block cross-checks the lift against what the pad carried, as for a tag.
-  loc_weight_ref   = load_g;
-  loc_weight_valid = true;
-  loc_kept         = false;
-  if (g_auto_loc_popup && g_loc_popup_shown_for_id != sm_id) loc_popup_pending_id = sm_id;
-  logSDf("IdSpool: spool %d lifted from %.0fg, asking location=%d", sm_id,
-         load_g, (int)(loc_popup_pending_id > 0));
-}
-
-// See app_loop_shared.h. Beside idSpoolLiftQuestions(), which raises the same
-// three questions for a spool shown by its id.
+// See app_loop_shared.h.
 void apploop::onTagRemoved() {
   // Auto location popup: if enabled, spool is linked, and not shown for this spool yet
   // Debounce: asked LOC_DEBOUNCE_MS after the last read (LOC_DEBOUNCE_FAST_MS with
@@ -885,10 +862,6 @@ void appLoop() {
   tareEntryTick();
   weightPopupTick();
   tareMissingTick();
-  newSpoolDoneTick();
-  spoolIdPadTick();
-  idSpoolTick();
-  idSpoolLiftQuestions();
   if (!tag_present && weightSaysSpoolGone()) loc_left_pad = true;
   // Debounced popups after a removal, cross-checked against the scale.
   // The AMS question and the location question hang off the same event, so
@@ -952,7 +925,7 @@ void appLoop() {
   // A link from the tag page that wrote nothing ends the same way.
   int linked_id = tagWriteTakeLinkedSpool();
   if (linked_id) {
-    if (!isSpoolFlowIdInputOpen() && !isSpoolFlowLinkEntryOpen() &&
+    if (!isSpoolFlowLinkEntryOpen() &&
         !isConfirmPopupOpen()) {
       logSDf("TagWrite: showing spool %d after the link", linked_id);
       // Asked here, on the loop, so the tag page can read the answer from a
@@ -996,14 +969,13 @@ void appLoop() {
   // its data on screen indefinitely. The timer applies to every tag now,
   // linked or not, and regardless of which backend is active. Setting
   // last_tag_seen_ms to 0 below keeps this a one-shot until the next tag.
-  // A spool shown by its id has no tag to wait for and ends on its own terms.
-  // A lifted one waits out the timer, or the clear button behind the status
-  // text, which both kinds get: that button only ends the wait early.
-  const bool lifted_shown = !tag_present && !idSpoolActive() && last_tag_seen_ms > 0;
+  // A lifted spool waits out the timer, or the clear button behind the status
+  // text: that button only ends the wait early.
+  const bool lifted_shown = !tag_present && last_tag_seen_ms > 0;
   // Only over something to clear: the timer may still run for a display that
   // was emptied another way.
   const bool lifted_on_screen = lifted_shown && (sm_found || g_tag.uid_str[0]);
-  statusClearSync(lifted_on_screen || idSpoolActive());
+  statusClearSync(lifted_on_screen);
   if (lifted_shown &&
       (millis() - last_tag_seen_ms > NO_TAG_CLEAR_MS || statusClearTaken())) {
     clearTagDisplay();
@@ -1023,7 +995,7 @@ void appLoop() {
     // sm_id, taking the target of the question away with it. Only the lookup
     // is held off; scanTag() still runs, because the popup needs the decoded
     // chip uid.
-    if (!isSpoolFlowIdInputOpen() && !isSecondTagPopupOpen() &&
+    if (!isSecondTagPopupOpen() &&
         strlen(g_tag.tray_uuid) == 32 && strcmp(g_tag.uid_str, spoolman_queried_uid) != 0) {
       querySpoolman(g_tag.tray_uuid, LOOKUP_FROM_BAMBU);
       strncpy(spoolman_queried_uid, g_tag.uid_str, sizeof(spoolman_queried_uid)-1);
@@ -1105,7 +1077,7 @@ void appLoop() {
     const bool calibrating = scr_factor && !lv_obj_has_flag(scr_factor, LV_OBJ_FLAG_HIDDEN);
     // Nor while an empty spool is taken off by hand: the pad then reads near
     // zero with that very spool on it, and a re-zero would drop the spool.
-    scaleAutoTareTick(!tag_present && !aw_adopted && !idSpoolActive() && !calibrating && !isConfirmPopupOpen() &&
+    scaleAutoTareTick(!tag_present && !aw_adopted && !calibrating && !isConfirmPopupOpen() &&
                       !isTareEntryOpen() && !isSpoolWeightScopeOpen() && g_spool_offset_g == 0.0f,
                       scale_filter_full ? (hi - lo) : 0.0f);
 
@@ -1291,9 +1263,8 @@ void appLoop() {
         auto_weight_last_val = -9999.0f;
         weightButtonIdleIfWaiting();
       }
-    } else if (!auto_weight_done && !tag_present && !idSpoolActive()) {
+    } else if (!auto_weight_done && !tag_present) {
       // No spool, no countdown: the idle look.
-      // Not for a spool shown by its id: nothing is saved on its own there.
       if (auto_weight_stable_ms > 0) {
         auto_weight_stable_ms = 0;
         auto_weight_last_val = -9999.0f;
@@ -1312,7 +1283,7 @@ void appLoop() {
   perfSection("netsvc");
   if (wifi_ok) {
     static unsigned long last_sm_check_ms = 0;
-    if (millis() - last_sm_check_ms >= 30000 && !isSpoolFlowIdInputOpen()) {
+    if (millis() - last_sm_check_ms >= 30000) {
       last_sm_check_ms = millis();
       int code = backendGetHealthCode(backendBaseUrl(), 3000);
       bool was_reachable = sm_reachable;
@@ -1418,7 +1389,7 @@ void appLoop() {
     static int link_bar_state = -1;
     // A lookup waiting for its inventory is a state of its own: no buttons
     // until the verdict is in, see updateLinkButton().
-    // Nothing on screen at all is the fourth: "Spool by ID" in the left slot.
+    // Nothing on screen at all is the fourth: the bar stays empty.
     const int s = (tag_present && lookupPending()) ? 2
                 : (tag_present && !sm_found)       ? 1
                 : (!tag_present && !sm_found)      ? 3 : 0;

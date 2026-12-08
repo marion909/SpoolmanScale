@@ -5,11 +5,10 @@
 
 // The weight button on the main screen, in every state the automatic
 // weighing takes it through. Its caption used to be written in six places -
-// the main screen, the loop, the popup's switch, a spool shown by its id -
-// each with its own copy of "(A)" and its own colour. One painter now, so
+// the main screen, the loop, the popup's switch - each with its own copy of "(A)" and its own colour. One painter now, so
 // they cannot disagree.
 enum WeightLook : uint8_t {
-  WL_MANUAL = 0,   // automatic off, or a spool shown by its id
+  WL_MANUAL = 0,   // automatic off
   WL_AUTO,         // automatic on, waiting for a spool that lies still
   WL_COUNTING,     // lying still: the fill drains, the weight goes out when it is gone
   WL_SENT,         // written, until the spool comes off
@@ -29,8 +28,7 @@ void weightButtonShow(WeightLook look, float grams = 0.0f);
 // like every other countdown on the device.
 void weightButtonFill(uint32_t remaining_ms);
 
-// WL_AUTO or WL_MANUAL, whichever the setting and a spool shown by its id
-// call for.
+// WL_AUTO or WL_MANUAL, whichever the setting calls for.
 void weightButtonIdle();
 
 WeightLook weightButtonLook();

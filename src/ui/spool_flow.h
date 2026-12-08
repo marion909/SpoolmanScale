@@ -52,15 +52,11 @@ void closeLinkList();
 void showLinkList();
 void showLinkEntryPopup(bool is_bambu);
 void closeLinkEntryPopup();
-void showIdInputPopup(bool is_bambu, bool is_copy = false);
-void closeIdInputPopup();
-void linkIdLookupAndPatch(int entered_id, bool is_bambu);
 // add_mode turns the popup from "already tagged, overwrite?" into "already has
 // UIDs, add one?". In that mode existing_tag carries the card_uids list, which
 // is shown as a count rather than verbatim.
 void showWarnPopupA(int spool_id, const char* existing_tag, bool is_bambu,
                     const char* link_uuid, bool add_mode = false);
-void showWarnPopupB(int spool_id, bool is_bambu);
 void doLinkPatch(int spool_id, bool is_bambu);
 
 // Binds a further tag to the spool the last link went to - the chip on the
@@ -108,8 +104,6 @@ void doCopySpoolCreate(int template_spool_id, int template_filament_id,
 void hideSpoolFlowOverlays();
 void deleteSpoolFlowOverlays();
 void handleSpoolFlowDeferredActions();
-void setSpoolFlowIdInputOpen(bool open);
-bool isSpoolFlowIdInputOpen();
 bool isSpoolFlowLinkEntryOpen();
 
 extern char link_tag_uid[24];

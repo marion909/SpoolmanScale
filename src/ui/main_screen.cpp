@@ -32,9 +32,7 @@
 #include "ui/more_info_screen.h"
 #include "ui/settings_screen.h"
 #include "ui/spool_flow.h"
-#include "ui/spool_id_pad.h"
 #include "ui/status_scroll.h"
-#include "ui/copy_tagless.h"
 #include "ui/theme.h"
 #include "ui_common.h"
 
@@ -896,7 +894,6 @@ void buildUI() {
   lv_obj_add_flag(btn_copy, LV_OBJ_FLAG_HIDDEN);
   lv_obj_add_event_cb(btn_copy, [](lv_event_t *e) {
     logSD("UI: Button -> Copy Spool");
-    copyTaglessEnd("a tag's flow");
     showCopyEntryPopup();
   }, LV_EVENT_CLICKED, NULL);
   lv_obj_t *lbl_cp = lv_label_create(btn_copy);
@@ -906,8 +903,6 @@ void buildUI() {
   lv_obj_set_style_text_font(lbl_cp, &lv_font_montserrat_ext_16, 0);
   lv_obj_set_style_text_align(lbl_cp, LV_TEXT_ALIGN_CENTER, 0);
   lv_obj_align(lbl_cp, LV_ALIGN_CENTER, 0, 0);
-
-  btn_by_id = buildSpoolByIdButton(btn_bar);
 
   // Settings/Burger button (x=428, w=44)
   lv_obj_t *btn_menu = lv_btn_create(btn_bar);

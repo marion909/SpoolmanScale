@@ -115,7 +115,7 @@ void tagscan::tagScanNtag(uint8_t *uid) {
     if (tagCachedHasRecord()) showTagInfoOnDisplay(tagCachedInfo());
     lv_timer_handler();
 
-    if (wifi_ok && !isSpoolFlowIdInputOpen() && !isSecondTagPopupOpen()) {
+    if (wifi_ok && !isSecondTagPopupOpen()) {
       querySpoolman(uid_str, LOOKUP_FROM_NTAG);
       strncpy(spoolman_queried_uid, uid_str, sizeof(spoolman_queried_uid)-1);
       spoolman_queried_uid[sizeof(spoolman_queried_uid)-1] = '\0';

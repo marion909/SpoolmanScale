@@ -68,7 +68,7 @@ void tagscan::tagScanMifare(uint8_t *uid, uint8_t uidLen) {
   mainSwatchPaint(SpoolColor{}, nullptr);
   lv_timer_handler();
 
-  if (wifi_ok && !isSpoolFlowIdInputOpen() && !isSecondTagPopupOpen()) {
+  if (wifi_ok && !isSecondTagPopupOpen()) {
     querySpoolman(uid_str, LOOKUP_FROM_UID);
     snprintf(spoolman_queried_uid, sizeof(spoolman_queried_uid), "%s", uid_str);
     if (!lookupPending()) lookupFollowUp(LOOKUP_FROM_UID, uid_str);
