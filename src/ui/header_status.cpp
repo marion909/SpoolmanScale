@@ -2,7 +2,6 @@
 #include "app/app_state.h"
 #include "services/backend.h"
 #include "services/backend_profiles.h"
-#include "services/ble_service.h"
 
 #include <Arduino.h>
 #include <cstring>
@@ -126,8 +125,7 @@ void updateHeaderStatus() {
   // Bluetooth follows the master switch: shown while BLE may be used, gone
   // otherwise. The chip chain leaves no hole for a hidden one.
   if (lbl_hdr_bt) {
-    if (bleEnabled()) lv_obj_clear_flag(lbl_hdr_bt, LV_OBJ_FLAG_HIDDEN);
-    else              lv_obj_add_flag(lbl_hdr_bt, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(lbl_hdr_bt, LV_OBJ_FLAG_HIDDEN);  // no Bluetooth in the App Edition
   }
 
   if (lbl_hdr_nfc) {

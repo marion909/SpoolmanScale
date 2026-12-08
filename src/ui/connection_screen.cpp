@@ -8,7 +8,6 @@
 
 #include "hardware/sd_logger.h"
 #include "services/backend.h"
-#include "services/ble_service.h"
 #include "lang.h"
 #include "theme.h"
 #include "ui_common.h"
@@ -30,14 +29,12 @@ void buildConnectionScreen() {
   // is what makes room for the fourth: the way straight into the current
   // filament manager's options, one tap shorter than through its screen.
   const int BTN_W = 456, BTN_H = 80, BTN_X = 12;
-  const int HALF_W = 222, HALF_X2 = BTN_X + HALF_W + 12;   // 222 + 12 + 222 = 456
-  const int HALF_SUB_W = HALF_W - 16;                       // the subtitle's room on a half tile
   const int BTN_Y[] = { 54, 142, 230 };
 
   // WiFi. A small menu of its own behind the tile, setup and status, so the
   // tile stays what it says: the way to the WiFi settings.
   lv_obj_t *btn_wifi = lv_btn_create(scr_connection);
-  lv_obj_set_size(btn_wifi, HALF_W, BTN_H);
+  lv_obj_set_size(btn_wifi, BTN_W, BTN_H);   // full row: no Bluetooth tile in the App Edition
   lv_obj_set_pos(btn_wifi, BTN_X, BTN_Y[0]);
   lv_obj_set_style_bg_color(btn_wifi, lv_color_hex(UI_COL_ROW), 0);
   lv_obj_set_style_bg_color(btn_wifi, lv_color_hex(UI_COL_ROW_PRESS_FILL), LV_STATE_PRESSED);
@@ -61,48 +58,13 @@ void buildConnectionScreen() {
     lv_obj_set_style_text_color(sub, lv_color_hex(UI_COL_CAPTION), 0);
     lv_obj_set_style_text_font(sub, UI_FONT_SMALL, 0);
     lv_obj_set_style_text_align(sub, LV_TEXT_ALIGN_CENTER, 0);
-    // An SSID can be 32 characters; on a half tile it is cut with dots.
-    lv_obj_set_width(sub, HALF_SUB_W);
+    // An SSID can be 32 characters; it is cut with dots.
+    lv_obj_set_width(sub, BTN_W - 16);
     lv_label_set_long_mode(sub, LV_LABEL_LONG_DOT);
     lv_obj_align(sub, LV_ALIGN_CENTER, 0, 26); }
   lv_obj_add_event_cb(btn_wifi, [](lv_event_t *e){
     logSD("BTN: Conn -> WiFi menu");
     show_wifi_menu_pending = true;
-  }, LV_EVENT_CLICKED, NULL);
-
-  // Bluetooth. The subtitle is the master switch, so the state can be read
-  // here without opening the screen.
-  lv_obj_t *btn_bt = lv_btn_create(scr_connection);
-  lv_obj_set_size(btn_bt, HALF_W, BTN_H);
-  lv_obj_set_pos(btn_bt, HALF_X2, BTN_Y[0]);
-  lv_obj_set_style_bg_color(btn_bt, lv_color_hex(UI_COL_ROW), 0);
-  lv_obj_set_style_bg_color(btn_bt, lv_color_hex(UI_COL_ROW_PRESS_FILL), LV_STATE_PRESSED);
-  lv_obj_set_style_radius(btn_bt, UI_RADIUS_ROW, 0);
-  lv_obj_set_style_shadow_width(btn_bt, 0, 0);
-  lv_obj_set_style_border_width(btn_bt, 1, 0);
-  lv_obj_set_style_border_color(btn_bt, lv_color_hex(UI_COL_ROW_PRESSED), 0);
-  { lv_obj_t *ico = lv_label_create(btn_bt);
-    lv_label_set_text(ico, LV_SYMBOL_BLUETOOTH);
-    lv_obj_set_style_text_color(ico, lv_color_hex(UI_COL_ACCENT), 0);
-    lv_obj_set_style_text_font(ico, UI_FONT_ICON, 0);
-    lv_obj_align(ico, LV_ALIGN_CENTER, 0, -24);
-    lv_obj_t *lbl = lv_label_create(btn_bt);
-    lv_label_set_text(lbl, T(STR_BT_TITLE));
-    lv_obj_set_style_text_color(lbl, lv_color_hex(UI_COL_INK), 0);
-    lv_obj_set_style_text_font(lbl, UI_FONT_TITLE, 0);
-    lv_obj_set_style_text_align(lbl, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(lbl, LV_ALIGN_CENTER, 0, 4);
-    lv_obj_t *sub = lv_label_create(btn_bt);
-    lv_label_set_text(sub, T(bleEnabled() ? STR_ON : STR_OFF));
-    lv_obj_set_style_text_color(sub, lv_color_hex(UI_COL_CAPTION), 0);
-    lv_obj_set_style_text_font(sub, UI_FONT_SMALL, 0);
-    lv_obj_set_style_text_align(sub, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_width(sub, HALF_SUB_W);
-    lv_label_set_long_mode(sub, LV_LABEL_LONG_DOT);
-    lv_obj_align(sub, LV_ALIGN_CENTER, 0, 26); }
-  lv_obj_add_event_cb(btn_bt, [](lv_event_t *e){
-    logSD("BTN: Conn -> Bluetooth");
-    show_bluetooth_pending = true;
   }, LV_EVENT_CLICKED, NULL);
 
   lv_obj_t *btn_sp = lv_btn_create(scr_connection);

@@ -95,22 +95,10 @@ jobs:
         run: python3 test/test_tigertag.py
       - name: Test a tag's colour against a maker's colour table
         run: python3 test/test_tag_color_match.py
-      - name: Test Bluetooth discovery
-        run: python3 test/test_ble_discovery.py
-      - name: Test FilaMan label orientation
-        run: python3 test/test_label_fit.py
       - name: Test AMS grid redraw
         run: python3 test/test_ams_grid_redraw.py
-      - name: Test label raster crop
-        run: python3 test/test_label_raster_crop.py
       - name: Test AMS weights after a quick printer switch
         run: python3 test/test_ams_weights_owed.py
-      - name: Test NIIMBOT task selection
-        run: python3 test/test_niimbot_task.py
-      - name: Test label empty fields
-        run: python3 test/test_label_gaps.py
-      - name: Test label sizes checked and unchecked
-        run: python3 test/test_label_media.py
       - name: Test label colour name against the title
         run: python3 test/test_label_color_name.py
       - name: Test local date parser
@@ -119,8 +107,6 @@ jobs:
         run: python3 test/test_asset_digest.py
       - name: Test accent fold
         run: python3 test/test_accent_fold.py
-      - name: Test label digits
-        run: python3 test/test_label_digits.py
       - name: Test release notes cut
         run: python3 test/test_notes_cut.py
       - name: Test card uids merge
@@ -147,10 +133,6 @@ jobs:
         run: python3 test/test_filament_field_rules.py
       - name: Test the FilaMan spool list filter
         run: python3 test/test_filaman_list_filter.py
-      - name: Test the TSPL job for Phomemo shipping label printers
-        run: python3 test/test_tspl_job.py
-      - name: Test the printer names a picker shows
-        run: python3 test/test_printer_names.py
       - name: Test the AMS bay numbers and the bays an assignment accepts
         run: python3 test/test_ams_bay_numbers.py
       - name: Test when the live weight goes to BamBuddy, also when a load only settles

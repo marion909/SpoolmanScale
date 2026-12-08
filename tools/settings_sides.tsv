@@ -39,7 +39,6 @@ bb_dried	both	registry	registry
 bb_host	both	ui/spoolman_screen.cpp:backendApplyHost	web/pages/page_backend.cpp:/api/host
 bb_key	web	-	web/pages/page_backend.cpp:/api/bambuddy/key	a key is typed, the scale has a numeric pad
 bcat_chk	internal	-	-	when the Bambu catalogue was last compared
-ble_on	both	ui/bluetooth_screen.cpp:bleSetEnabled	web/pages/page_printer.cpp:/api/ble
 bp1_auth	web	-	web/pages/page_backend_online.cpp:backendProfileStoreOnline	the second profile's access, typed with its key
 bp1_bind	web	-	web/pages/page_backend_online.cpp:backendProfileStoreOnline	the server a typed key is bound to, set with it
 bp1_for	internal	-	-	which server the second profile belongs to
@@ -70,7 +69,6 @@ dry_r_*	web	-	web/pages/page_drying.cpp:/api/drying	part of the table per materi
 dry_s_*	web	-	web/pages/page_drying.cpp:/api/drying	part of the table per material, which needs a page
 dry_y_*	web	-	web/pages/page_drying.cpp:/api/drying	part of the table per material, which needs a page
 embed_any	both	registry	registry
-fair_card	internal	-	-	the trade fair card, set from the browser for one event
 filaman_dev	internal	-	-	the device token FilaMan hands out at registration
 filaman_host	both	ui/spoolman_screen.cpp:backendApplyHost	web/pages/page_backend.cpp:/api/host
 filaman_key	web	-	web/pages/page_backend.cpp:/api/filaman/key	a key is typed, the scale has a numeric pad
@@ -90,18 +88,6 @@ hw_uid_write	both	registry	registry
 ip_bar_mode	device	ui/wifi_info.cpp	-	follows with section Connection
 lang	device	ui/language_screen.cpp	-	follows with section System
 lang_set	internal	-	-	whether a language has been chosen at first setup
-lbl_fields	both	ui/print_sheet.cpp:labelLayoutSave	web/pages/page_label.cpp:labelLayoutSave
-lbl_fm_preset	internal	-	-	the label preset FilaMan's label server asked for last
-lbl_idshare	both	ui/print_sheet.cpp:labelLayoutSave	web/pages/page_label.cpp:labelLayoutSave
-lbl_opts	both	ui/print_sheet.cpp:labelLayoutSave	web/pages/page_label.cpp:labelLayoutSave
-lbl_preset	both	ui/print_sheet.cpp:labelLayoutSave	web/pages/page_label.cpp:labelLayoutSave
-lbl_text	web	-	web/pages/page_label.cpp:/api/label/text	free text for the label, typed
-lbl_ver	both	ui/print_sheet.cpp:labelLayoutSave	web/pages/page_label.cpp:labelLayoutSave
-lblf_fields	both	ui/print_sheet.cpp:labelLayoutSave	web/pages/page_label.cpp:labelLayoutSave
-lblf_idshare	both	ui/print_sheet.cpp:labelLayoutSave	web/pages/page_label.cpp:labelLayoutSave
-lblf_opts	both	ui/print_sheet.cpp:labelLayoutSave	web/pages/page_label.cpp:labelLayoutSave
-lblf_preset	both	ui/print_sheet.cpp:labelLayoutSave	web/pages/page_label.cpp:labelLayoutSave
-lblf_ver	both	ui/print_sheet.cpp:labelLayoutSave	web/pages/page_label.cpp:labelLayoutSave
 list_limit	web	-	web/pages/page_config.cpp:/api/listlimit	follows with section Spools & scale
 loc_limit	web	-	web/pages/page_config.cpp:/api/loclimit	follows with section Spools & scale
 log_clr_seq	internal	-	-	counts cleared logs
@@ -116,15 +102,6 @@ off_min	device	ui/display_screen.cpp	-	follows with section Display/Sound
 opt_wr_weight	both	ui/tag_settings_screen.cpp	web/pages/page_tags_opts.cpp:/api/tagopts
 osm_tag	internal	-	-	the tag field of an older firmware, read once to move it
 pn7160tune	internal	-	-	reader tuning, set from the maintenance tools
-printer_addr	both	ui/ble_devices_screen.cpp:labelPrinterSaveConfig	web/pages/page_printer.cpp:/api/printer/device
-printer_ask	device	ui/printer_screen.cpp:labelPrinterSetAskFirst	-	follows with the Printer page
-printer_cl	both	ui/printer_offset_screen.cpp:labelPrinterSaveConfig	web/pages/page_printer.cpp:/api/printer/calib
-printer_cw	both	ui/printer_offset_screen.cpp:labelPrinterSaveConfig	web/pages/page_printer.cpp:/api/printer/calib
-printer_h	both	ui/printer_screen.cpp:labelPrinterSaveConfig	web/pages/page_printer.cpp:/api/printer/media
-printer_model	both	ui/printer_screen.cpp:labelPrinterSaveConfig	web/pages/page_printer.cpp:/api/printer/model
-printer_name	both	ui/ble_devices_screen.cpp:labelPrinterSaveConfig	web/pages/page_printer.cpp:/api/printer/device
-printer_w	both	ui/printer_screen.cpp:labelPrinterSaveConfig	web/pages/page_printer.cpp:/api/printer/media
-px*	both	ui/printer_offset_screen.cpp:labelPrinterSaveConfig	web/pages/page_printer.cpp:/api/printer/offset
 rst_boots	internal	-	-	NFC reset bookkeeping
 rst_due_at	internal	-	-	NFC reset bookkeeping
 rst_never	internal	-	-	NFC reset bookkeeping
@@ -212,8 +189,6 @@ zero_offset	device	ui/factor_screen.cpp:saveTareOffset	-	set while calibrating
 @site	services/backend.cpp	k.ip,k.auth,k.user,k.secret,k.bind,backendProfileKeys(p.id	KEYS.ip,KEYS.auth,KEYS.user,KEYS.secret,KEYS.bind	the keys of the active profile (services/backend_profiles.cpp)
 @site	services/backend_profiles.cpp	KEYS[BP_OTHER].ip,backendProfileKeys(id	KEYS.ip,KEYS.auth,KEYS.user,KEYS.secret,KEYS.bind	one set of keys per profile
 @site	services/server_sets.cpp	keyOf(i,keyOf(SLOT_NAME,keyOf(SLOT_PROFILE,keyOf(SLOT_SM_AUTH,s.active,s.parked	SLOTS.active,SLOTS.parked	every key of a server set, active and parked
-@site	services/label_layout.cpp	k.version,k.preset,k.fields,k.options,k.id_share	LL_KEYS.version,LL_KEYS.preset,LL_KEYS.fields,LL_KEYS.options,LL_KEYS.id_share	one layout per label kind
-@site	services/label_printer.cpp	key	px*	the print offset per printer, keyed by its address
 @site	services/settings_registry.cpp	s.id	-	the registry's own ids, each a row of this list
 @site	services/tag_read_mode.cpp	f.mode_key,f->mode_key,f.seen_key,f->seen_key,f.switch_key	s_families.mode_key,s_families.seen_key,s_families.switch_key	one set of keys per tag family
 @site	services/wifi_known.cpp	ks,kp	wk_*	one SSID and password per remembered network

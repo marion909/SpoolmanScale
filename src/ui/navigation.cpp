@@ -10,8 +10,6 @@
 #include "hardware/display_power.h"
 #include "hardware/sd_logger.h"
 #include "ui/ams_view.h"
-#include "ui/ble_devices_screen.h"
-#include "ui/bluetooth_screen.h"
 #include "ui/confirm_popup.h"
 #include "ui/connection_screen.h"
 #include "ui/extra_fields_screen.h"
@@ -22,10 +20,6 @@
 #include "ui/spool_options_popup.h"
 #include "ui/ota_browser.h"
 #include "ui/ota_github.h"
-#include "ui/pc_print_popup.h"
-#include "ui/printer_screen.h"
-#include "ui/printer_offset_screen.h"
-#include "ui/print_sheet.h"
 #include "ui/reboot_popup.h"
 #include "ui/system_screen.h"
 #include "ui/spoolman_screen.h"
@@ -99,13 +93,6 @@ void hideAllOverlays() {
   if (scr_wifi)        lv_obj_add_flag(scr_wifi,        LV_OBJ_FLAG_HIDDEN);
   if (scr_wifi_menu)   lv_obj_add_flag(scr_wifi_menu,   LV_OBJ_FLAG_HIDDEN);
   hideWifiSavedScreen();
-  if (scr_bluetooth)   lv_obj_add_flag(scr_bluetooth,   LV_OBJ_FLAG_HIDDEN);
-  if (scr_ble_devices) lv_obj_add_flag(scr_ble_devices, LV_OBJ_FLAG_HIDDEN);
-  if (scr_printer)     lv_obj_add_flag(scr_printer,     LV_OBJ_FLAG_HIDDEN);
-  hidePrinterOffsetScreen();
-  // Closed, not hidden: it holds its picture in PSRAM, and it is built
-  // anew from what is saved whenever it is opened.
-  closePrintSheet();
   if (scr_spoolman)    lv_obj_add_flag(scr_spoolman,    LV_OBJ_FLAG_HIDDEN);
   if (scr_welcome)     lv_obj_add_flag(scr_welcome,     LV_OBJ_FLAG_HIDDEN);
   if (scr_first_boot)  lv_obj_add_flag(scr_first_boot,  LV_OBJ_FLAG_HIDDEN);
@@ -131,10 +118,8 @@ void hideAllOverlays() {
   closeNfcResetHint();
   closeFactoryResetPopup();
   closeMoreInfoPopups();
-  closePcPrintPopup();
   closeSpoolIdPad();
   closeTagView();
-  closeBleDeviceCard();
 }
 
 void deleteOtaScreens() {
@@ -157,11 +142,6 @@ static void deleteSecondaryScreens() {
   closeWifiInfoScreen();
   closeConnectionScreen();
   closeWifiMenuScreen();
-  closeBluetoothScreen();
-  closeBleDevicesScreen();
-  closePrinterScreen();
-  closePrinterOffsetScreen();
-  closePrintSheet();
   closeSpoolmanScreen();
   closeWifiConnectingScreen();
   closeWifiPortalScreen();

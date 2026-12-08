@@ -316,9 +316,3 @@ extern bool g_sm_ams_pick_ask;
 // interface the location is the only place a spool's whereabouts show.
 extern bool g_sm_ams_loc;
 
-// Whether the device may use Bluetooth Low Energy at all. Off by default, and
-// off means the BLE stack is never started: no radio time shared with WiFi,
-// no internal RAM taken. On means the features that need it (a device scan,
-// the label printer) start the stack when they run and release it right
-// after; nothing stays up between uses. Settings > Connection > Bluetooth.
-extern bool g_ble_enabled;

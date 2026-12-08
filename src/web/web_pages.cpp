@@ -15,8 +15,6 @@ extern const WebPage PAGE_BACKEND;
 extern const WebPage PAGE_CONFIG;
 extern const WebPage PAGE_TAGS;
 extern const WebPage PAGE_SPOOLS;
-extern const WebPage PAGE_PRINTER;
-extern const WebPage PAGE_LABEL;
 extern const WebPage PAGE_THEME;
 
 // Three groups, by how often a page is opened: the inventory, what goes out
@@ -26,8 +24,6 @@ const WebPage* const WEB_PAGES[] = {
   &PAGE_DRYING,
   &PAGE_TAGS,
   &PAGE_SPOOLS,
-  &PAGE_PRINTER,
-  &PAGE_LABEL,
   &PAGE_CONFIG,
   &PAGE_THEME,
   &PAGE_BACKEND,
@@ -53,5 +49,5 @@ const WebPage* webPageNavParent(const WebPage &p) {
 }
 
 bool webPageStartsNavGroup(const WebPage &p) {
-  return &p == &PAGE_PRINTER || &p == &PAGE_CONFIG;
+  return &p == &PAGE_CONFIG;
 }

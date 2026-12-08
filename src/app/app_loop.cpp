@@ -113,8 +113,6 @@
 #include "ui/new_spool_done_popup.h"
 #include "ui/weight_popup.h"
 #include "services/weight_write_rules.h"
-#include "ui/ble_devices_screen.h"
-#include "ui/bluetooth_screen.h"
 #include "ui/connection_screen.h"
 #include "ui/dried_action.h"
 #include "ui/drying_reminder_screen.h"
@@ -134,8 +132,6 @@
 #include "ui/more_info_screen.h"
 #include "ui/navigation.h"
 #include "ui/ota_menu.h"
-#include "ui/pc_print_popup.h"
-#include "ui/printer_screen.h"
 #include "ui/scale_menu.h"
 #include "ui/tag_settings_screen.h"
 #include "ui/settings_screen.h"
@@ -779,9 +775,6 @@ void appLoop() {
   handleWifiSetupDeferredActions();
   wifiSavedScreenTick();
   wifiMenuScreenTick();
-  handleBluetoothDeferredActions();
-  handleBleDevicesDeferredActions();
-  handlePrinterDeferredActions();
   handleConfirmPopupDeferredActions();
   handleDriedDeferredAction();
   // Bringing an archived spool back. Out here rather than in the button's
@@ -1141,27 +1134,6 @@ void appLoop() {
     hideAllOverlays();
     lv_obj_clear_flag(scr_wifi_menu, LV_OBJ_FLAG_HIDDEN);
   }
-  if (show_bluetooth_pending) {
-    show_bluetooth_pending = false;
-    buildBluetoothScreen();        // releases the previous instance itself
-    hideAllOverlays();
-    lv_obj_clear_flag(scr_bluetooth, LV_OBJ_FLAG_HIDDEN);
-  }
-  if (show_ble_devices_pending) {
-    show_ble_devices_pending = false;
-    buildBleDevicesScreen();       // releases the previous instance itself
-    hideAllOverlays();
-    lv_obj_clear_flag(scr_ble_devices, LV_OBJ_FLAG_HIDDEN);
-    // A list that was never filled scans on the way in; the button in the
-    // header is for scanning again.
-    if (!bleDevicesScanned()) ble_scan_pending = true;
-  }
-  if (show_printer_pending) {
-    show_printer_pending = false;
-    buildPrinterScreen();          // releases the previous instance itself
-    hideAllOverlays();
-    lv_obj_clear_flag(scr_printer, LV_OBJ_FLAG_HIDDEN);
-  }
   // Shown once the device has settled, not during boot: a modal that appears
   // while the first screen is still assembling reads as a fault.
   static bool hint_checked = false;
@@ -1210,7 +1182,6 @@ void appLoop() {
   perfSection("deferred2");
   handleStatusPickerDeferredActions();
   handleMoreInfoDeferredActions();
-  pcPrintTick();
   handleAmsAssignDeferredActions();
   handleAmsViewDeferredActions();
   handleAmsDetailDeferredActions();

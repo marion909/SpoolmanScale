@@ -105,7 +105,6 @@ void loadPrefs() {
   g_bat_percent = prefsGetBool("bat_pct", true);
   // Creality and Snapmaker: automatic, on or off, see tag_read_mode.h.
   tagReadModeLoad();
-  g_ble_enabled = prefsGetBool("ble_on", false);
   g_ip_bar_mode = prefsGetUChar("ip_bar_mode", IP_BAR_OFF);
   // 0xFF as the default rather than TAG_FIELD_TAG, so "never chosen" can be
   // told apart from "chose extra.tag". The two behave the same until a server

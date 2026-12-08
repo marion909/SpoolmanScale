@@ -24,8 +24,6 @@
 #include "services/breadcrumb.h"
 #include "services/http_progress.h"
 #include "services/backend_api.h"
-#include "services/ble_service.h"
-#include "services/label_printer.h"
 #include "services/server_reach.h"
 #include "services/filaman_api.h"
 #include "services/wifi_manager.h"
@@ -840,40 +838,6 @@ void buildMoreInfoScreen() {
       if (!wifiManagerIsConnected()) return;
       show_status_picker_pending = true;
     });
-  }
-
-  // Print label, left of the X. Only when it can do anything: a spool the
-  // backend knows, and Bluetooth on with a printer picked - or, without one,
-  // FilaMan, which prints on the PC instead (ui/pc_print_popup.h). The print
-  // itself runs from the loop; it starts the BLE stack and blocks for seconds.
-  const bool bt_print = bleEnabled() && labelPrinterConfigured(labelPrinterLoadConfig());
-  const bool pc_print = !bt_print && backendIsFilaMan();
-  if ((bt_print || pc_print) && sm_found && sm_id > 0) {
-    lv_obj_t *btn_print = lv_btn_create(hdr);
-    lv_obj_set_size(btn_print, 116, 34);
-    lv_obj_set_pos(btn_print, 282, 9);
-    lv_obj_set_style_bg_color(btn_print, lv_color_hex(UI_COL_ROW), 0);
-    lv_obj_set_style_bg_color(btn_print, lv_color_hex(UI_COL_ROW_PRESS_FILL), LV_STATE_PRESSED);
-    lv_obj_set_style_border_color(btn_print, lv_color_hex(UI_COL_ACCENT), 0);
-    lv_obj_set_style_border_width(btn_print, 1, 0);
-    lv_obj_set_style_radius(btn_print, UI_RADIUS_BTN, 0);
-    lv_obj_set_style_shadow_width(btn_print, 0, 0);
-    // Read here, so the tap below finds it cached and never opens NVS itself.
-    labelPrinterAskFirst();
-    lv_obj_add_event_cb(btn_print, [](lv_event_t *e) {
-      const bool on_pc = (bool)(intptr_t)lv_event_get_user_data(e);
-      logSD(on_pc ? "BTN: MoreInfo -> print label on the PC" : "BTN: MoreInfo -> print label");
-      // Over Bluetooth the print sheet first, unless the printer screen
-      // switched it off.
-      if (on_pc) show_pc_print_pending = true;
-      else if (labelPrinterAskFirst()) show_print_sheet_pending = true;
-      else print_spool_label_pending = true;
-    }, LV_EVENT_CLICKED, (void*)(intptr_t)pc_print);
-    lv_obj_t *lbl_print = lv_label_create(btn_print);
-    lv_label_set_text(lbl_print, T(STR_PRN_LABEL_PRINT));
-    lv_obj_set_style_text_color(lbl_print, lv_color_hex(UI_COL_ACCENT), 0);
-    lv_obj_set_style_text_font(lbl_print, UI_FONT_SMALL, 0);
-    lv_obj_center(lbl_print);
   }
 
   // Close X button - Fix 10: 44x44px proper size

@@ -12,7 +12,6 @@ bool backendLastListPartial();
 #include "services/ams_slots.h"
 #include "services/backend.h"
 #include "services/filament_field_rules.h"
-#include "services/filaman_labels.h"
 #include "services/spool_detail.h"
 #include "services/tag_create.h"
 
@@ -553,18 +552,3 @@ int  backendFindUnitSpools(int printer_id, int ams_id, int* out_by_tray,
 int  backendGetSpoolDetail(int spool_id, AmsSpoolDetail& out,
        uint32_t timeout_ms = 8000);
 
-// --- labels laid out on the server ---------------------------
-// FilaMan's label presets and the label drawn from one of them, as the
-// printer's raster (services/filaman_labels.h). Spoolman and BamBuddy have
-// no such thing and answer BACKEND_NOT_SUPPORTED. The base URL and the key
-// are the active backend's; `req` brings the rest. HTTP: from the loop or a
-// worker, never from a handler.
-int  backendLabelPresets(FilamanLabelPresetList* list, uint32_t timeout_ms);
-int  backendLabelRender(FilamanLabelRequest req, LabelRaster* out,
-       char* reason, size_t reason_size);
-// A label printed on the PC instead: FilaMan files the request and a tab of
-// its own in the browser offers to print it (filamanLabelPrintRequest()).
-// `id` is the spool's, or its filament's when `filament` is set. 201 when it
-// was filed.
-int  backendLabelPrintRequest(bool filament, int id, char* reason, size_t reason_size,
-       uint32_t timeout_ms);

@@ -33,4 +33,3 @@ bool g_tagmismatch_ask = false;
 bool g_opt_write_weight = false;
 uint8_t g_tiger_write_weight = TIGER_WEIGHT_OWN;
 uint8_t g_tagwrite_fmt = TAG_FMT_OPENSPOOL;
-bool g_ble_enabled = false;

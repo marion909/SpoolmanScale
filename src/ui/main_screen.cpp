@@ -2,7 +2,6 @@
 #include "navigation.h"
 #include "app/app_state.h"
 #include "services/backend.h"
-#include "services/ble_service.h"
 
 #include <Arduino.h>
 #include <lvgl.h>
@@ -30,7 +29,6 @@
 #include "ui/dried_action.h"
 #include "ui/update_badges.h"
 #include "ui/tare_mark.h"
-#include "ui/fair_card_hold.h"
 #include "ui/tare_offset.h"
 #include "ui/live_zone.h"
 #include "ui/header_status.h"
@@ -199,7 +197,7 @@ void buildUI() {
   lv_label_set_text(lbl_hdr_bt, LV_SYMBOL_BLUETOOTH);
   lv_obj_set_style_text_color(lbl_hdr_bt, lv_color_hex(UI_COL_CAPTION), 0);
   lv_obj_set_style_text_font(lbl_hdr_bt, UI_FONT_CAPTION, 0);
-  if (!bleEnabled()) lv_obj_add_flag(lbl_hdr_bt, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_add_flag(lbl_hdr_bt, LV_OBJ_FLAG_HIDDEN);  // no Bluetooth in the App Edition
 
   // A button like the AMS chip, and built the same way: it opens the tag
   // view. The label inside is still the reader's state - green "NFC", red
@@ -463,11 +461,9 @@ void buildUI() {
   lv_obj_set_style_radius(btn_more, 6, 0);
   lv_obj_set_style_shadow_width(btn_more, 0, 0);
   lv_obj_add_event_cb(btn_more, [](lv_event_t *e){
-    if (fairCardHoldTookClick()) return;   // Formnext 2026 only
     logSD("BTN: Main -> MoreInfo");
     showMoreInfoScreen();
   }, LV_EVENT_CLICKED, NULL);
-  fairCardHoldAttach(btn_more);   // Formnext 2026 only, removed with 0.8.5
   lv_obj_t *lbl_more = lv_label_create(btn_more);
   char more_buf[24]; copyT(more_buf, sizeof(more_buf), STR_BTN_MORE_INFO);
   lv_label_set_text(lbl_more, more_buf);

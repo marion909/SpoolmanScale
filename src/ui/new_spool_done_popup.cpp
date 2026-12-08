@@ -10,8 +10,6 @@
 #include "app/deferred_actions.h"
 #include "hardware/sd_logger.h"
 #include "lang.h"
-#include "services/ble_service.h"
-#include "services/label_printer.h"
 #include "ui/theme.h"
 #include "ui/ui_common.h"
 
@@ -46,20 +44,6 @@ static lv_obj_t* cardButton(lv_obj_t* box, int x, int w, const char* text, bool 
   return b;
 }
 
-// As the More info header decides it: a Bluetooth printer that is set up,
-// or without one FilaMan, which prints on the PC.
-static bool btPrinterReady() {
-  return bleEnabled() && labelPrinterConfigured(labelPrinterLoadConfig());
-}
-
-static void onLabel(lv_event_t*) {
-  logSDf("BTN: NewSpoolDone -> label for spool %d", s_spool_id);
-  if (!btPrinterReady()) show_pc_print_pending = true;
-  else if (labelPrinterAskFirst()) show_print_sheet_pending = true;
-  else print_spool_label_pending = true;
-  releaseScreen(&s_popup);
-}
-
 static void onDone(lv_event_t*) {
   logSD("BTN: NewSpoolDone -> done");
   releaseScreen(&s_popup);
@@ -69,10 +53,6 @@ void showNewSpoolDone(int spool_id, bool shown) {
   logSDf("SHOW: NewSpoolDone (spool %d, shown %d)", spool_id, (int)shown);
   s_spool_id = spool_id;
   s_tag_at_open = tag_present;
-  const bool bt_print = btPrinterReady();
-  // Read here, so the tap finds it cached and never opens NVS itself.
-  labelPrinterAskFirst();
-  const bool can_print = shown && (bt_print || backendIsFilaMan());
 
   lv_obj_t* box = uiPopupBox(&s_popup, UI_POPUP_W, UI_CARD_H);
   s_lbl_icon = cardText(box, LV_SYMBOL_OK, UI_FONT_ICON, UI_COL_GOOD, UI_CARD_ICON_Y);
@@ -80,18 +60,9 @@ void showNewSpoolDone(int spool_id, bool shown) {
   char num[16];
   snprintf(num, sizeof(num), "#%d", spool_id);
   cardText(box, num, UI_FONT_BIG_NUMBER, UI_COL_ACCENT, NSD_NUMBER_Y);
-  const int hint = !shown ? STR_NEWSPOOL_HINT_NOT_SHOWN
-                 : can_print ? STR_NEWSPOOL_HINT_LABEL : STR_NEWSPOOL_HINT_WRITE;
+  const int hint = !shown ? STR_NEWSPOOL_HINT_NOT_SHOWN : STR_NEWSPOOL_HINT_WRITE;
   cardText(box, T(hint), UI_FONT_BODY, UI_COL_INK_2, NSD_HINT_Y);
 
-  if (can_print) {
-    lv_obj_t* label = cardButton(box, UI_CARD_ROW_X, UI_POPUP_BTN_W, T(STR_PRN_LABEL_PRINT), true);
-    lv_obj_add_event_cb(label, onLabel, LV_EVENT_CLICKED, NULL);
-    lv_obj_t* done = cardButton(box, UI_POPUP_W - UI_POPUP_BTN_W - UI_CARD_ROW_X, UI_POPUP_BTN_W,
-                                T(STR_W_T2_DONE_BTN), false);
-    lv_obj_add_event_cb(done, onDone, LV_EVENT_CLICKED, NULL);
-    return;
-  }
   lv_obj_t* done = cardButton(box, UI_CARD_ROW_X, UI_POPUP_W - 2 * UI_CARD_ROW_X, T(STR_W_T2_DONE_BTN), true);
   lv_obj_add_event_cb(done, onDone, LV_EVENT_CLICKED, NULL);
 }

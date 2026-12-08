@@ -1,6 +1,9 @@
 #pragma once
 
-#include "services/label_layout.h"  // LABEL_NAME_BYTES
+// A filament name as shown in full (it was sized for the label printer).
+#ifndef LABEL_NAME_BYTES
+#define LABEL_NAME_BYTES 96
+#endif
 #include "services/tag_field.h"  // TagFieldId, TAG_FIELD_COUNT
 #include "services/spool_link_rules.h"
 #include "services/tag_uid.h"   // CARD_UIDS_MAX
