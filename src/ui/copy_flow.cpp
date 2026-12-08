@@ -33,7 +33,6 @@
 #include "ui/spoolman_lookup.h"
 #include "services/spool_tare.h"
 #include "ui/theme.h"
-#include "ui/db_pick_screen.h"
 #include "ui/entry_tile.h"
 #include "ui/tag_create_popup.h"
 #include "ui/copy_tagless.h"
@@ -535,8 +534,8 @@ void showCopySpoolList() {
 // the tag or the backend allows it, a new spool, all alike; under them the
 // Spoolman ID and Cancel. Without a way to a new spool the two lists share
 // the row.
-static void copyEntryTiles(bool offer_from_tag, bool offer_from_db) {
-  const int n = (offer_from_tag || offer_from_db) ? 3 : 2;
+static void copyEntryTiles(bool offer_from_tag) {
+  const int n = offer_from_tag ? 3 : 2;
   entryTile(scr_copy_entry, entryTileRect(0, n), LV_SYMBOL_LIST, T(STR_COPY_ACTIVE_BTN),
             [](lv_event_t *e) {
     logSD("BTN: CopyEntry -> Active spools");
@@ -551,8 +550,6 @@ static void copyEntryTiles(bool offer_from_tag, bool offer_from_db) {
   });
   if (offer_from_tag)
     entryTile(scr_copy_entry, entryTileRect(2, n), LV_SYMBOL_PLUS, T(STR_NEWTAG_BTN), tagCreateEntryTap);
-  if (offer_from_db)
-    entryTile(scr_copy_entry, entryTileRect(2, n), LV_SYMBOL_PLUS, T(STR_DBPICK_BTN), dbPickEntryTap);
 
   // The ID works for active and archived spools alike, the way for a
   // library too long to scroll.
@@ -627,10 +624,8 @@ void showCopyEntryPopup() {
   lv_obj_align(lbl_ctx, LV_ALIGN_TOP_MID, 0, 60);
 
   // A tag one of the input files recognises (tag_create.cpp) can become a
-  // spool by itself; a blank NTAG through the filament database. Never both.
-  const bool offer_from_tag = tagCreateOffered();
-  const bool offer_from_db  = !offer_from_tag && dbPickOffered();
-  copyEntryTiles(offer_from_tag, offer_from_db);
+  // spool by itself.
+  copyEntryTiles(tagCreateOffered());
 }
 
 // ============================================================

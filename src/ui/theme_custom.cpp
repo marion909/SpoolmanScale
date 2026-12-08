@@ -1,5 +1,5 @@
 // Own colours over the chosen palette: an accent, a ground tone and its
-// strength, and whether the palette follows the backend.
+// strength.
 //
 // The tone works in OKLCH, where L is the lightness the eye sees. Every
 // colour it touches keeps its L and only changes hue and chroma, which is why
@@ -11,13 +11,11 @@
 #include <math.h>
 
 #include "services/backend.h"
-#include "services/backend_profiles.h"
 #include "services/prefs_store.h"
 
 #define PREF_ACCENT    "ui_accent"     // uint32, NO_ACCENT when none
 #define PREF_TONE      "ui_tone"       // int, UI_TONE_NONE or a hue
 #define PREF_STRENGTH  "ui_tone_str"   // uchar, 0..UI_TONE_STRENGTH_MAX
-#define PREF_FOLLOW    "ui_follow"     // bool
 #define NO_ACCENT      0xFFFFFFFFu
 
 // Least chroma a tinted colour gets, so a grey palette takes the tone at all.
@@ -172,7 +170,7 @@ static uint32_t readableOn(uint32_t ink, uint32_t ground) {
 
 // ---- stored choice -------------------------------------------
 // What runs, as opposed to what is stored for the next boot.
-static UiThemeCustom s_active = { false, 0, UI_TONE_NONE, UI_TONE_STRENGTH_SAME, false };
+static UiThemeCustom s_active = { false, 0, UI_TONE_NONE, UI_TONE_STRENGTH_SAME };
 
 UiThemeCustom uiThemeCustomActive() { return s_active; }
 
@@ -185,7 +183,6 @@ UiThemeCustom uiThemeCustomStored() {
   c.tone = (t >= 0 && t < HUE_FULL_CIRCLE) ? (int16_t)t : UI_TONE_NONE;
   uint8_t s = prefsGetUChar(PREF_STRENGTH, UI_TONE_STRENGTH_SAME);
   c.strength = s <= UI_TONE_STRENGTH_MAX ? s : UI_TONE_STRENGTH_SAME;
-  c.follow = prefsGetBool(PREF_FOLLOW, false);
   return c;
 }
 
@@ -193,41 +190,10 @@ bool uiThemeCustomStore(const UiThemeCustom& c) {
   bool ok = prefsPutUInt(PREF_ACCENT, c.has_accent ? (c.accent & UI_RGB_MASK) : NO_ACCENT);
   ok = prefsPutInt(PREF_TONE, c.tone) && ok;
   ok = prefsPutUChar(PREF_STRENGTH, c.strength) && ok;
-  ok = prefsPutBool(PREF_FOLLOW, c.follow) && ok;
   return ok;
 }
 
-// A profile runs on BACKEND_SPOOLMAN, so the mode alone cannot tell Spooly from
-// a Spoolman server. Any other online service keeps Spoolman's colours.
-static UiThemeId resolveFor(UiThemeId chosen, bool follow, BackendMode mode, uint8_t profile) {
-  if (!follow) return chosen;
-  const bool dark = chosen == uiThemeInFamily(chosen, true);
-  switch (mode) {
-    case BACKEND_SPOOLMAN:
-      if (profile == BP_SPOOLY) return dark ? UI_THEME_SPOOLY_DARK : UI_THEME_SPOOLY_LIGHT;
-      return dark ? UI_THEME_SPOOLMAN_DARK : UI_THEME_SPOOLMAN_LIGHT;
-    default:               return dark ? UI_THEME_DARK          : UI_THEME_LIGHT;
-  }
-}
 
-UiThemeId uiThemeResolve(UiThemeId chosen, bool follow) {
-  return resolveFor(chosen, follow, backendMode(), backendProfileId());
-}
-
-bool uiThemeFollowMoves(BackendMode to, uint8_t to_profile) {
-  if (!uiThemeCustomStored().follow) return false;
-  const UiThemeId chosen = uiThemeStored();
-  return resolveFor(chosen, true, to, to_profile) != resolveFor(chosen, true, backendMode(), backendProfileId());
-}
-
-bool uiThemeFollowWaits() {
-  if (!uiThemeCustomStored().follow) return false;
-  return uiThemeResolve(uiThemeStored(), true) != uiThemeActive();
-}
-
-bool uiThemeFollowChosen() { return prefsHasKey(PREF_FOLLOW); }
-
-bool uiThemeFollowStore(bool on) { return prefsPutBool(PREF_FOLLOW, on); }
 
 bool uiThemeCustomIsSet(const UiThemeCustom& c) {
   return c.has_accent || c.tone != UI_TONE_NONE || c.strength != UI_TONE_STRENGTH_SAME;

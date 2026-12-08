@@ -10,13 +10,12 @@
 #include "app_config.h"
 #include "hardware/sd_logger.h"
 #include "services/backend.h"
-#include "services/backend_profiles.h"
 #include "services/device_name.h"
 #include "services/wifi_manager.h"
 #include "web/web_server.h"
 
-// Mode and profile in one number: the TXT record carries the name of either.
-static int backendIdentity() { return (int)backendMode() * BP_COUNT + backendProfileId(); }
+// The TXT record names the backend; there is only the app now.
+static int backendIdentity() { return 0; }   // one backend: the app
 
 static bool s_running       = false;
 static bool s_service_added = false;

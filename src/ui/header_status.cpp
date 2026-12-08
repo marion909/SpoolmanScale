@@ -1,7 +1,6 @@
 #include "header_status.h"
 #include "app/app_state.h"
 #include "services/backend.h"
-#include "services/backend_profiles.h"
 
 #include <Arduino.h>
 #include <cstring>
@@ -161,7 +160,8 @@ void updateHeaderStatus() {
     String ip;
     char host_buf[48];
     const bool shows_backend = g_ip_bar_mode == IP_BAR_BACKEND || g_ip_bar_mode == IP_BAR_BACKEND_PORT;
-    const char *named = shows_backend ? backendProfileHeaderName() : nullptr;
+    (void)shows_backend;
+    const char *named = nullptr;
     if (named) {
       text = named;
     } else if (g_ip_bar_mode == IP_BAR_DEVICE && wifi_ok) {

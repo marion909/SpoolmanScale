@@ -56,18 +56,11 @@ extern bool tag_present;
 extern lv_obj_t *scr_main;
 extern lv_obj_t *scr_settings;
 extern lv_obj_t *scr_wifi;
-extern lv_obj_t *scr_backend;
-extern lv_obj_t *scr_online;
 extern lv_obj_t *scr_tagwrite;   // writing a tag after a link
 extern lv_obj_t *scr_picker;     // a one-of-several picker (ui/option_picker.h)
 extern lv_obj_t *scr_timezone;
-extern lv_obj_t *scr_spoolman_options;
-extern lv_obj_t *scr_tag_comp;   // companion field beside the native tags
-extern lv_obj_t *scr_spoolman;
 extern lv_obj_t *scr_welcome;
 extern lv_obj_t *scr_first_boot;
-extern lv_obj_t *scr_extra_fields;
-extern lv_obj_t *scr_tag_field;
 extern lv_obj_t *scr_setup_done;
 extern lv_obj_t *scr_wifi_setup;
 extern lv_obj_t *scr_factor;
@@ -81,10 +74,8 @@ extern lv_obj_t *scr_scale_sub;
 extern lv_obj_t *scr_display;
 extern lv_obj_t *scr_system;
 extern lv_obj_t *scr_ota;
-extern lv_obj_t *scr_ota_browser;
 extern lv_obj_t *scr_ota_github;
 
-extern lv_obj_t *lbl_ota_status;
 extern lv_obj_t *lbl_burger_badge;
 extern lv_obj_t *lbl_system_badge;
 extern lv_obj_t *lbl_fw_badge;

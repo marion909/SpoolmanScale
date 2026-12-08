@@ -13,7 +13,6 @@
 #include "services/tag_create.h"
 #include "services/tag_create_ntag.h"
 #include "services/user_options.h"
-#include "ui/db_pick_screen.h"
 #include "ui/spool_flow.h"
 #include "ui/spool_flow_internal.h"
 #include "ui/spoolman_lookup.h"
@@ -74,7 +73,7 @@ enum UnkMode : uint8_t { UNK_ONE, UNK_MANY, UNK_CREATE, UNK_TILES };
 
 enum UnkAction : uint8_t {
   UA_NONE = 0, UA_LINK_PICK, UA_LINK_LIST, UA_CREATE, UA_OTHER,
-  UA_LINK_ENTRY, UA_DB, UA_COPY, UA_WEIGH, UA_CANCEL
+  UA_LINK_ENTRY, UA_COPY, UA_WEIGH, UA_CANCEL
 };
 
 static lv_obj_t*     s_scr = nullptr;
@@ -500,12 +499,10 @@ static void buildTiles(lv_obj_t* box) {
   // instead of the database pick: the same layout either way.
   TagCreateInput in;
   const bool from_tag = cardInput(&in) && tagCreateOffered();
-  const bool from_db  = !s_bambu && !from_tag && dbPickOffered();
-  const int n = (from_tag || from_db) ? 3 : 2;
+  const int n = from_tag ? 3 : 2;
   int i = 0;
   tile(box, i++, n, LV_SYMBOL_LIST, STR_REMOTE_LINK_CONFIRM, UA_LINK_ENTRY);
   if (from_tag) tile(box, i++, n, LV_SYMBOL_PLUS, STR_NEWTAG_BTN, UA_CREATE);
-  if (from_db)  tile(box, i++, n, LV_SYMBOL_PLUS, STR_DBPICK_BTN, UA_DB);
   tile(box, i, n, LV_SYMBOL_COPY, STR_UNK_TILE_COPY, UA_COPY);
   answerOut(box, UNK_X, UNK_ROW_W);
 }
@@ -621,7 +618,6 @@ static void runAction() {
     case UA_LINK_LIST:  linkSuggestOpenList(0, s_bambu);           break;
     case UA_CREATE:     newtag_open_pending = true;                break;
     case UA_LINK_ENTRY: showLinkEntryPopup(s_bambu);               break;
-    case UA_DB:         dbPickEntryTap(nullptr);                   break;
     case UA_COPY:       showCopyEntryPopup();                      break;
     default:            break;
   }

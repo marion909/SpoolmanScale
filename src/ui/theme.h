@@ -112,26 +112,9 @@ struct UiThemeCustom {
   uint32_t accent;        // 0xRRGGBB
   int16_t  tone;          // UI_TONE_NONE or a hue, 0..359
   uint8_t  strength;      // 0 grey .. UI_TONE_STRENGTH_SAME .. UI_TONE_STRENGTH_MAX
-  bool     follow;        // the palette's family follows the backend
 };
 UiThemeCustom uiThemeCustomStored();
 bool uiThemeCustomStore(const UiThemeCustom& c);
-// The palette that runs for a stored choice: with follow on, the backend's
-// family in the choice's lightness.
-UiThemeId uiThemeResolve(UiThemeId chosen, bool follow);
-// Whether switching to `to` moves the palette the next boot runs into another
-// family. Only with follow on: without it a backend has no say in the colours.
-bool uiThemeFollowMoves(BackendMode to, uint8_t to_profile);
-// Whether the stored choice, resolved for the backend now active, differs
-// from the palette running: a restart would change the colours. Only with
-// follow on, for the note after a backend switch.
-bool uiThemeFollowWaits();
-// Whether "follow the backend" was ever stored, on or off: by the user, or by
-// the end of a first setup. A getter cannot tell that from the default.
-bool uiThemeFollowChosen();
-// Stores "follow the backend" alone, leaving accent, tone and strength as they
-// are. For the next boot, like every other choice here.
-bool uiThemeFollowStore(bool on);
 // Own colours set beyond the palette: an accent, a tone or a strength.
 bool uiThemeCustomIsSet(const UiThemeCustom& c);
 // Over the palette that was just applied. Nothing to do for a default.

@@ -13,8 +13,8 @@
 #include "hardware/scale.h"
 #include "hardware/scale_state.h"
 #include "hardware/sd_logger.h"
+#include "app_link_screen.h"
 #include "lang.h"
-#include "ota_browser.h"
 #include "scale_menu.h"
 #include "services/backend.h"
 #include "services/cal_factor_rules.h"
@@ -94,8 +94,7 @@ static void backToScaleMenu() {
 
 void factorBackToSetupStep() {
   closeFactorScreen();
-  if (backendAuthInBrowser()) showOtaBrowserScreen(WEB_CTX_SETUP);
-  else                                            show_spoolman_pending = true;
+  showAppLinkScreen();
 }
 
 static void onCalBack(lv_event_t *e) {

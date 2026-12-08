@@ -19,7 +19,6 @@
 #include "services/tag_uid.h"
 #include "services/user_options.h"
 #include "services/backend.h"
-#include "services/backend_profiles.h"
 #include "services/breadcrumb.h"
 #include "services/http_progress.h"
 #include "services/backend_api.h"
@@ -661,14 +660,9 @@ void fetchAndFillLocationList() {
     lv_obj_set_width(limit_lbl, 350);
     lv_obj_center(limit_lbl);
   }
-  // Hint that empty locations are hidden. Only true for Spoolman, which
-  // derives its location list from the spools themselves, so a location
-  // without spools does not exist there. FilaMan keeps locations as their
-  // own objects and returns them all, empty or not. So do BamBuddy, from its
-  // own table also with Spoolman behind it (list_locations filters nothing),
-  // and Spooly behind its Spoolman API (04.12.2026: an empty sixth location
-  // was listed).
-  if (backendProfileId() == BP_SPOOLY) return;
+  // Hint that empty locations are hidden: the scale derives its location
+  // list from the spools the app sent, so a location without spools is not
+  // in it.
 
   lv_obj_t *hint_row = lv_obj_create(loc_list_obj);
   lv_obj_set_size(hint_row, 360, 40);

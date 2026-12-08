@@ -9,7 +9,6 @@
 #include <esp_heap_caps.h>
 
 #include "app_config.h"
-#include "services/backend_http.h"
 #include "app/app_boot.h"
 #include "app/app_state.h"
 #include "app/app_loop_shared.h"
@@ -48,12 +47,10 @@
 #include "ui/weight_button.h"
 #include "services/ota_state.h"
 #include "services/update_check.h"
-#include "ui/ota_browser.h"
 #include "ui/tag_write_popup.h"
 #include "services/spoolman_actions.h"
 #include "services/backend_api.h"
 #include "services/server_reach.h"
-#include "services/server_refusal.h"
 #include "services/spool_cache.h"
 #include "services/uid_index.h"
 #include "services/tag_field.h"
@@ -67,17 +64,12 @@
 #include "services/device_name.h"
 #include "services/mdns_service.h"
 #include "services/backend.h"
-#include "services/backend_profiles.h"
 #include "services/breadcrumb.h"
 #include "services/diagnostics.h"
 #include "hardware/i2c_scan.h"
 #include "ui/diag_banner.h"
 #include "ui/second_tag_popup.h"
-#include "ui/backend_screen.h"
-#include "ui/online_screen.h"
 #include "ui/bag_screen.h"
-#include "ui/spoolman_options_screen.h"
-#include "ui/tag_companion_screen.h"
 #include "services/prefs_store.h"
 #include "ui/confirm_popup.h"
 #include "ui/tare_entry.h"
@@ -87,8 +79,6 @@
 #include "services/weight_write_rules.h"
 #include "ui/connection_screen.h"
 #include "ui/num_pad.h"
-#include "ui/extra_fields_screen.h"
-#include "ui/tag_field_screen.h"
 #include "ui/timezone_screen.h"
 #include "ui/language_screen.h"
 #include "ui/factor_screen.h"
@@ -108,7 +98,7 @@
 #include "ui/setup_welcome_screen.h"
 #include "ui/spool_flow.h"
 #include "ui/spoolman_lookup.h"
-#include "ui/spoolman_screen.h"
+#include "ui/app_link_screen.h"
 #include "ui/wifi_setup_screen.h"
 #include "ui/wifi_menu_screen.h"
 #include "ui/system_screen.h"
@@ -606,15 +596,13 @@ void appLoop() {
   // And once the spool is known, whether the tag still says the same thing it
   // does. Costs a request only while the switch for it is on.
   tagMismatchTick();
-  // While the credential screen is open the user types into the browser, so
-  // the two rows have to follow along without a keypress on the device.
-  refreshWebCredentialRows();
+  // The app link screen follows the address and the sync while it stands.
+  appLinkScreenTick();
 
   // Background update check. Cheap: a few comparisons per pass, and the actual
   // request happens in its own task on the other core.
   perfSection("updchk");
   updateCheckTick();
-  backendConnTick();
 
   firmwareStampTick();
 
@@ -646,8 +634,6 @@ void appLoop() {
 
   // Extra fields check/create - deferred from LVGL event callback to loop
   perfSection("deferred");
-  handleExtraFieldsDeferredActions();
-  handleSpoolmanScreenDeferredActions();
   // Before the WiFi setup actions: a form the portal handed over becomes their
   // connect in the same pass.
   handleWifiPortalDeferredActions();
@@ -788,99 +774,6 @@ void appLoop() {
     hideAllOverlays();
     lv_obj_clear_flag(scr_lastused, LV_OBJ_FLAG_HIDDEN);
   }
-  // The web asked for a different backend. Applied here rather than in the
-  // handler, and before the screen rebuild below, so an open backend screen
-  // redraws with the new mode instead of standing there stale.
-  if (backend_mode_change_pending) {
-    backend_mode_change_pending = false;
-    backendApplyMode((BackendMode)pending_backend_mode);
-    if (scr_backend && !lv_obj_has_flag(scr_backend, LV_OBJ_FLAG_HIDDEN)) {
-      show_backend_pending = true;
-    }
-    otaBrowserFollowBackendSwitch();
-  }
-  if (backend_profile_change_pending) {
-    backend_profile_change_pending = false;
-    backendApplyProfile(pending_backend_profile);
-    if (scr_backend && !lv_obj_has_flag(scr_backend, LV_OBJ_FLAG_HIDDEN)) {
-      show_backend_pending = true;
-    }
-    otaBrowserFollowBackendSwitch();
-  }
-  // A row of the online page: the switch, then the browser for the key, in one
-  // pass so the home screen does not flash in between.
-  if (online_pick_pending) {
-    online_pick_pending = false;
-    const bool palette_moves = !setup_active && uiThemeFollowMoves(BACKEND_SPOOLMAN, pending_backend_profile);
-    backendApplyProfile(pending_backend_profile);
-    // What the address step noted belongs to a server that is no longer the
-    // one, and an online service skips that step: the summary would show it.
-    if (setup_active) {
-      setupNoteServerLater(false);
-      setupNoteKeyRequired(false);
-    }
-    showOtaBrowserScreen(setup_active ? WEB_CTX_SETUP : WEB_CTX_BACKEND);
-    if (palette_moves) {
-      logSD("Theme: the backend switch moves the palette, restart offered");
-      show_reboot_pending = true;
-    }
-  }
-  // The same for the server set: the backend screen shows the new address.
-  if (server_set_swap_pending) {
-    server_set_swap_pending = false;
-    backendApplySetSwap();
-    if (scr_backend && !lv_obj_has_flag(scr_backend, LV_OBJ_FLAG_HIDDEN)) {
-      show_backend_pending = true;
-    }
-  }
-  if (server_access_change_pending) {
-    server_access_change_pending = false;
-    backendApplyAccessChange();
-  }
-  if (show_backend_pending) {
-    show_backend_pending = false;
-    buildBackendScreen();          // releases the previous instance itself
-    hideAllOverlays();
-    lv_obj_clear_flag(scr_backend, LV_OBJ_FLAG_HIDDEN);
-  }
-  if (show_online_pending) {
-    show_online_pending = false;
-    buildOnlineScreen();           // releases the previous instance itself
-    hideAllOverlays();
-    lv_obj_clear_flag(scr_online, LV_OBJ_FLAG_HIDDEN);
-  }
-  if (show_spoolman_options_pending) {
-    show_spoolman_options_pending = false;
-    buildSpoolmanOptionsScreen();  // releases the previous instance itself
-    hideAllOverlays();
-    lv_obj_clear_flag(scr_spoolman_options, LV_OBJ_FLAG_HIDDEN);
-  }
-  if (show_tag_comp_pending) {
-    show_tag_comp_pending = false;
-    buildTagCompanionScreen();     // releases the previous instance itself
-    hideAllOverlays();
-    lv_obj_clear_flag(scr_tag_comp, LV_OBJ_FLAG_HIDDEN);
-  }
-  if (show_extra_fields_pending) {
-    show_extra_fields_pending = false;
-    // from_options so the back button returns to the switch that sent us here.
-    showExtraFieldsScreen(false, /*from_options=*/true);
-  }
-  if (create_tag_field_pending) {
-    create_tag_field_pending = false;
-    // HTTP, so it happens here rather than in the button callback. The screen
-    // is rebuilt afterwards either way: the row has to stop offering an action
-    // that has already succeeded, and has to keep offering one that failed.
-    int c = backendCreateSpoolField(cfg_spoolman_base, tagFieldKey(), 5000);
-    logSDf("tag field: create '%s' HTTP %d", tagFieldKey(), c);
-    show_tag_field_pending = true;
-  }
-  if (show_tag_field_pending) {
-    show_tag_field_pending = false;
-    buildTagFieldScreen();         // releases the previous instance itself
-    hideAllOverlays();
-    lv_obj_clear_flag(scr_tag_field, LV_OBJ_FLAG_HIDDEN);
-  }
   if (show_tagwrite_pending) {
     show_tagwrite_pending = false;
     buildTagWriteScreen();         // releases the previous instance itself
@@ -912,28 +805,9 @@ void appLoop() {
     hideAllOverlays();
     lv_obj_clear_flag(scr_first_boot, LV_OBJ_FLAG_HIDDEN);
   }
-  // An online service has its address on its own page, never on the pad; a
-  // partner's is built in, so it goes back to the backend page with its button.
-  if (show_spoolman_pending && backendProfileIsOnline()) {
-    show_spoolman_pending = false;
-    if (backendProfileIsPartner(backendProfileId())) show_backend_pending = true;
-    else                                             show_online_pending  = true;
-  }
-  if (show_spoolman_pending) {
-    show_spoolman_pending = false;
-    // Always rebuild - sp_ip_input is reset on entry
-    closeSpoolmanScreen();
-    buildSpoolmanScreen();
-    hideAllOverlays();
-    lv_obj_clear_flag(scr_spoolman, LV_OBJ_FLAG_HIDDEN);
-  }
-  if (show_connection_from_spoolman_pending) {
-    show_connection_from_spoolman_pending = false;
-    closeSpoolmanScreen();
-    closeConnectionScreen();
-    buildConnectionScreen();
-    hideAllOverlays();
-    lv_obj_clear_flag(scr_connection, LV_OBJ_FLAG_HIDDEN);
+  if (show_connection_pending) {
+    show_connection_pending = false;
+    showConnectionScreen();
   }
   if (show_wifi_menu_pending) {
     show_wifi_menu_pending = false;
@@ -996,13 +870,6 @@ void appLoop() {
   if (!isInfoPopupOpen() && serverReachPopupTake()) {
     updateHeaderStatus();
     showInfoPopup(STR_SERVER_DOWN_TITLE, STR_SERVER_DOWN_TEXT, INFO_WARN);
-  }
-  // The server answered and said no, see server_refusal.h. The same wait.
-  if (!isInfoPopupOpen()) {
-    const ServerRefusal refused = serverRefusalPopupTake();
-    if (refused != REFUSAL_NONE) {
-      showInfoPopup(serverRefusalTitleId(refused), serverRefusalTextId(refused), INFO_WARN);
-    }
   }
   if (weight_write_problem_pending != WEIGHT_WRITE_FINE && !isInfoPopupOpen()) {
     const uint8_t problem = weight_write_problem_pending;
@@ -1119,7 +986,6 @@ void appLoop() {
   }
   if (finish_setup_pending) {
     finish_setup_pending = false;
-    setupFinishColours();   // restarts when a first setup moves the palette
     showMainScreen();
   }
   // Hide tare confirmation
@@ -1458,15 +1324,6 @@ void appLoop() {
       if (sm_reachable != was_reachable) updateHeaderStatus();
       if (sm_reachable && !was_reachable) serverReachRestored();
       if (!sm_reachable && was_reachable) serverReachLost();
-      // What another service calls itself, asked once per address. The boot and
-      // the address screen ask too, but a switch from the browser passes neither.
-      static uint32_t s_name_asked_for = 0;
-      if (sm_reachable && backendProfileWantsServerName() &&
-          s_name_asked_for != backendGeneration() + 1) {
-        s_name_asked_for = backendGeneration() + 1;
-        char ver[32];
-        backendGetVersion(backendBaseUrl(), ver, sizeof(ver), 3000);
-      }
       // Someone can switch BamBuddy's filament manager while the scale is
       // running. That does not fail on our side, it just starts addressing
       // the other database - so the mode is re-asked here rather than only
@@ -1476,10 +1333,6 @@ void appLoop() {
       if (sm_reachable) backendRefreshMode();
     }
   }
-
-  // FilaMan presence. The server marks a device offline after 180 seconds
-  // without a heartbeat, so this runs once a minute. Only sent when a device
-  // token exists, otherwise it would fail on every pass.
 
   // The one owner of port 80. Derived from the conditions once a second, so
   // a flipped master switch, a backend switch, a freshly entered device

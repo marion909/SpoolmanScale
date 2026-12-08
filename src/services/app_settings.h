@@ -6,4 +6,3 @@ void saveWifiCredentials(const char* ssid, const char* pass);
 // list holds and no new connection (services/wifi_known_rules.h,
 // wifiCanPrefer). False when the rule says no. Loop task only.
 bool preferConnectedNetwork(const char* ssid);
-void saveSpoolmanIP(const char* ip);

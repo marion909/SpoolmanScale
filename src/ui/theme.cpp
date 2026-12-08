@@ -130,9 +130,8 @@ static void applyPalette(UiThemeId id) {
 }
 
 void uiThemeBegin() {
-  // After backendLoadSettings(): following the backend needs its mode.
   const UiThemeCustom own = uiThemeCustomStored();
-  applyPalette(uiThemeResolve(uiThemeStored(), own.follow));
+  applyPalette(uiThemeStored());
   uiThemeApplyCustom(own);
 
   // LVGL builds its default theme when the display driver registers, from

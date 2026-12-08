@@ -7,7 +7,6 @@
 #include "app/app_state.h"
 #include "ui/last_used_screen.h"
 #include "ui/scale_menu.h"
-#include "ui/spoolman_options_screen.h"
 #include "ui/ui_common.h"
 
 static bool isOpen(lv_obj_t* scr) {
@@ -61,5 +60,4 @@ void refreshOpenSettingsScreen() {
     rebuildInPlace(&scr_scale_sub, buildScaleSubScreen);
   }
   if (isOpen(scr_lastused))         rebuildInPlace(&scr_lastused, buildLastUsedScreen);
-  if (isOpen(scr_spoolman_options)) rebuildInPlace(&scr_spoolman_options, buildSpoolmanOptionsScreen);
 }

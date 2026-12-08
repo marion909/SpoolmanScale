@@ -4940,6 +4940,57 @@ const char* const STRINGS[][3] = {
   { "Die Waage startet neu in den Farben von %s.",
     "The scale restarts in the colours of %s.",
     "La balance redémarre aux couleurs de %s." },  // STR_SETUP_DONE_COLOURS
+  { "Mit der App verbinden",
+    "Connect the app",
+    "Connect the app" },  // STR_APP_LINK_TITLE
+  { "App-Verbindung",
+    "App connection",
+    "App connection" },  // STR_APP_LINK_TILE
+  { "In der App unter Einstellungen > Filamentwaage diese Adresse eintragen:",
+    "In the app, enter this address under Settings > Filament scale:",
+    "In the app, enter this address under Settings > Filament scale:" },  // STR_APP_LINK_HOWTO
+  { "Warte auf den ersten Abgleich aus der App ...",
+    "Waiting for the first sync from the app ...",
+    "Waiting for the first sync from the app ..." },  // STR_APP_LINK_WAIT
+  { "Abgeglichen %s  •  %d Spulen",
+    "Synced %s  •  %d spools",
+    "Synced %s  •  %d spools" },  // STR_APP_LINK_SYNCED
+  { "%d Spulen gespeichert  •  seit dem Start kein Abgleich",
+    "%d spools stored  •  no sync since start",
+    "%d spools stored  •  no sync since start" },  // STR_APP_LINK_STORED
+  { "gerade eben",
+    "just now",
+    "just now" },  // STR_APP_LINK_NOW
+  { "vor %d min",
+    "%d min ago",
+    "%d min ago" },  // STR_APP_LINK_MIN
+  { "vor %d h",
+    "%d h ago",
+    "%d h ago" },  // STR_APP_LINK_HOURS
+  { "%d Änderungen warten auf die App",
+    "%d changes waiting for the app",
+    "%d changes waiting for the app" },  // STR_APP_LINK_PENDING
+  { "Gesetzt - in der App eintragen",
+    "Set - enter it in the app",
+    "Set - enter it in the app" },  // STR_APP_LINK_PASS_SUB_SET
+  { "Kein Passwort - jedes Gerät im WLAN darf abgleichen",
+    "No password - any device on the WiFi may sync",
+    "No password - any device on the WiFi may sync" },  // STR_APP_LINK_PASS_SUB_UNSET
+  { "4 bis 8 Ziffern. Leer speichern entfernt das Passwort.",
+    "4 to 8 digits. Saving it empty removes the password.",
+    "4 to 8 digits. Saving it empty removes the password." },  // STR_APP_LINK_PASS_HINT
+  { "Schützt den Abgleich mit der App. Ohne Passwort kann jedes Gerät im selben WLAN das Inventar der Waage lesen und ersetzen.\n\n4 bis 8 Ziffern. In der App unter Einstellungen > Filamentwaage beim Passwort eintragen.",
+    "Protects the sync with the app. Without a password any device on the same WiFi can read and replace the scale's inventory.\n\n4 to 8 digits. Enter it in the app under Settings > Filament scale.",
+    "Protects the sync with the app. Without a password any device on the same WiFi can read and replace the scale's inventory.\n\n4 to 8 digits. Enter it in the app under Settings > Filament scale." },  // STR_APP_LINK_PASS_INFO
+  { "Kein WLAN - zuerst das WLAN verbinden",
+    "No WiFi - connect the WiFi first",
+    "No WiFi - connect the WiFi first" },  // STR_APP_LINK_NO_IP
+  { "Spulen",
+    "spools",
+    "spools" },  // STR_SPOOLS_WORD
+  { "Noch nicht abgeglichen - Einstellungen > Verbindung > App",
+    "Not synced yet - Settings > Connection > App",
+    "Not synced yet - Settings > Connection > App" },  // STR_SETUP_DONE_APP_LATER
 };
 
 StringID tagWriteResultString(uint8_t code) {

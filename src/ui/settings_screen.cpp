@@ -99,11 +99,7 @@ void buildSettingsScreen() {
       switch (idx) {
         case 0:
           logSD("UI: Tile -> Connection");
-          closeConnectionScreen();
-          buildConnectionScreen();
-          if (!scr_connection) buildConnectionScreen();
-          hideAllOverlays();
-          lv_obj_clear_flag(scr_connection, LV_OBJ_FLAG_HIDDEN);
+          showConnectionScreen();
           break;
         case 1:
           logSD("UI: Tile -> Scale");

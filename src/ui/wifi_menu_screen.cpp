@@ -48,7 +48,7 @@ void buildWifiMenuScreen() {
       logSD("BTN: Back -> Connection");
       // Deferred: the Connection screen is rebuilt, and not from inside the
       // callback of the screen it replaces.
-      show_connection_from_spoolman_pending = true;
+      show_connection_pending = true;
     });
 
   lv_obj_t *list = buildOptionList(scr_wifi_menu);

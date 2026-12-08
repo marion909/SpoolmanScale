@@ -40,7 +40,6 @@
 #include "ui/tag_write_popup.h"
 #include "ui/tag_spool_compare.h"
 #include "ui/theme.h"
-#include "ui/db_pick_screen.h"
 #include "ui/copy_tagless.h"
 #include "ui/tag_create_popup.h"
 #include "ui/spool_options_popup.h"
@@ -3552,7 +3551,7 @@ void hideSpoolFlowOverlays() {
     scr_link_entry, scr_link_warn_a, scr_link_warn_b,
     scr_link_vendor, scr_link_mat, scr_link_mat_sub, scr_link_spools,
     scr_link_list, scr_link_confirm, scr_tag_move,
-    scr_copy_entry, scr_copy_list, scr_copy_confirm, tagCreatePopupScreen(), dbPickScreen(),
+    scr_copy_entry, scr_copy_list, scr_copy_confirm, tagCreatePopupScreen(),
     unknownSpoolPopupScreen()
   };
   for (unsigned i = 0; i < sizeof(link_scr) / sizeof(link_scr[0]); i++)
@@ -3570,7 +3569,6 @@ void hideSpoolFlowOverlays() {
 void deleteSpoolFlowOverlays() {
   closeTagCreatePopup();
   closeUnknownSpoolPopup();
-  dbPickClose();
   releaseScreen(&scr_link_confirm);
   releaseScreen(&scr_tag_move);
   releaseScreen(&scr_copy_entry);
@@ -3722,8 +3720,6 @@ void handleSpoolFlowDeferredActions() {
   spoolOptionsTick();
   // The empty spool taken off by hand: the mark on Tare follows it.
   tareOffsetTick();
-  // A new spool from the filament database: its lists as they come in.
-  dbPickTick();
   // ---- a tag another spool holds ------------------------------------------
   if (tagmove_ask_pending) {
     tagmove_ask_pending = false;

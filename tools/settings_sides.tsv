@@ -20,45 +20,22 @@
 # Backend) is a place in the browser like any other: its settings are not
 # repeated under Settings (Nikolai, 03.12.2026).
 key	side	device	web	why
-alt_*	internal	-	-	the parked server set, swapped whole with the active one (services/server_sets.cpp)
-ams_src_host	internal	-	-	the App Edition has no web pages, kept at its stored value
-ams_src_key	internal	-	-	the App Edition has no web pages, kept at its stored value
 auto_loc_popup	both	registry	registry
 auto_tare	both	registry	registry
 auto_weight	both	registry	registry
-backend_mode	device	ui/backend_screen.cpp:backendApplyMode	-	the App Edition has no web pages
-backend_prof	device	ui/online_screen.cpp:pending_backend_profile	-	the App Edition has no web pages
 bag_weight	device	ui/bag_screen.cpp:saveBagWeight	-	the App Edition has no web pages
 bat_pct	internal	-	-	the App Edition has no web pages, kept at its stored value
-bb_host	device	ui/spoolman_screen.cpp:backendApplyHost	-	the App Edition has no web pages
-bb_key	internal	-	-	the App Edition has no web pages, kept at its stored value
-bp1_auth	internal	-	-	the App Edition has no web pages, kept at its stored value
-bp1_bind	internal	-	-	the App Edition has no web pages, kept at its stored value
-bp1_for	internal	-	-	which server the second profile belongs to
-bp1_ip	internal	-	-	the App Edition has no web pages, kept at its stored value
-bp1_name	internal	-	-	the second profile's name, set with it
-bp1_secret	internal	-	-	the App Edition has no web pages, kept at its stored value
-bp1_user	internal	-	-	the App Edition has no web pages, kept at its stored value
-bp2_auth	internal	-	-	the App Edition has no web pages, kept at its stored value
-bp2_bind	internal	-	-	the App Edition has no web pages, kept at its stored value
-bp2_secret	internal	-	-	the App Edition has no web pages, kept at its stored value
-bp2_user	internal	-	-	the App Edition has no web pages, kept at its stored value
 bright	device	ui/display_screen.cpp	-	follows with section Display/Sound
 cal_factor	device	ui/factor_screen.cpp:saveCalFactor	-	calibrating needs a weight on the scale
 cal_reset	device	registry	-	a confirmation at the scale, no value of its own
-cu_write	both	registry	registry
 date_fmt	device	ui/language_screen.cpp	-	follows with section System
 dim_min	device	ui/display_screen.cpp	-	follows with section Display/Sound
-filaman_dev	internal	-	-	the device token FilaMan hands out at registration
-filaman_host	device	ui/spoolman_screen.cpp:backendApplyHost	-	the App Edition has no web pages
-filaman_key	internal	-	-	the App Edition has no web pages, kept at its stored value
 first_boot	internal	-	-	whether the first setup has run
 fuel_full	internal	-	-	the battery gauge's learnt full charge
 fuel_seen	internal	-	-	whether a battery gauge has ever answered
 fw_since	internal	-	-	when the running firmware was installed
 fw_ver	internal	-	-	the firmware version seen at the last boot
 gh_prerelease	device	ui/ota_github.cpp	-	the App Edition has no web pages
-hw_uid_write	both	registry	registry
 ip_bar_mode	device	ui/wifi_info.cpp	-	follows with section Connection
 lang	device	ui/language_screen.cpp	-	follows with section System
 lang_set	internal	-	-	whether a language has been chosen at first setup
@@ -82,14 +59,9 @@ rst_ok	internal	-	-	NFC reset bookkeeping
 rst_recov	internal	-	-	NFC reset bookkeeping
 scale_fitted	both	registry	registry
 sd_log	internal	-	-	the log switch of an older firmware, read once to move it
-set_name	internal	-	-	the App Edition has no web pages, kept at its stored value
 setup_fresh	internal	-	-	a first setup runs, so its end takes the backend's colours
 setup_resume	internal	-	-	where an interrupted first setup picks up
 sleep_min	device	ui/display_screen.cpp	-	follows with section Display/Sound
-sm_auth	internal	-	-	the App Edition has no web pages, kept at its stored value
-sm_bind	internal	-	-	the App Edition has no web pages, kept at its stored value
-sm_secret	internal	-	-	the App Edition has no web pages, kept at its stored value
-sm_user	internal	-	-	the App Edition has no web pages, kept at its stored value
 snd_ask	device	ui/display_screen.cpp	-	follows with section Display/Sound
 snd_att	device	ui/display_screen.cpp	-	follows with section Display/Sound
 snd_chime	device	ui/display_screen.cpp	-	follows with section Display/Sound
@@ -100,24 +72,19 @@ snd_print	device	ui/display_screen.cpp	-	follows with section Display/Sound
 snd_update	device	ui/display_screen.cpp	-	follows with section Display/Sound
 snd_weight	device	ui/display_screen.cpp	-	follows with section Display/Sound
 snd_write	device	ui/display_screen.cpp	-	follows with section Display/Sound
-sp_fields	device	registry	-	a registry row without a value: opens the field screen, the web row names the scale
 spool_mine	internal	-	-	which spools this scale created
 spool_recent0	internal	-	-	the spools picked last, offered first in the options popup
 spool_recent1	internal	-	-	the spools picked last, offered first in the options popup
-spoolman_ip	device	ui/spoolman_screen.cpp:backendApplyHost	-	the App Edition has no web pages
 tag2_ask	both	registry	registry
-tag_comp	device	ui/tag_companion_screen.cpp	-	follows with the Backend page
-tag_field	device	ui/tag_field_screen.cpp	-	follows with the Backend page
+tag_comp	internal	-	-	the app keeps the tags itself: no companion field to choose
+tag_field	internal	-	-	the app keeps the tags itself: no tag field to choose
 tag_mv27	internal	-	-	marks a tag field move of an older firmware as done
 tagmism_ask	device	ui/tag_settings_screen.cpp	-	the App Edition has no web pages
 tagwr_mode	device	ui/tag_settings_screen.cpp	-	the App Edition has no web pages
 tagwrite_ask	internal	-	-	the write switch of an older firmware, read once to move it
-tls_insec	internal	-	-	the App Edition has no web pages, kept at its stored value
-tls_keep	internal	-	-	the App Edition has no web pages, kept at its stored value
 tw_unfinished	internal	-	-	a tag write cut off by a restart
 tz	device	ui/timezone_screen.cpp:timeZoneSet	-	the App Edition has no web pages
 ui_accent	internal	-	-	the App Edition has no web pages, kept at its stored value
-ui_follow	internal	-	-	the App Edition has no web pages, kept at its stored value
 ui_gain	internal	-	-	the App Edition has no web pages, kept at its stored value
 ui_theme	internal	-	-	the App Edition has no web pages, kept at its stored value
 ui_tone	internal	-	-	the App Edition has no web pages, kept at its stored value
@@ -129,10 +96,7 @@ upd_last	internal	-	-	when updates were last looked for
 upd_sha	internal	-	-	the update last found
 upd_ver	internal	-	-	the update last found
 wake_load	internal	-	-	the App Edition has no web pages, kept at its stored value
-web_config	device	ui/web_screen.cpp:webSetConfigEnabled	-	the web gates open only at the scale, on purpose
-web_maint	device	ui/web_screen.cpp:webSetMaintenanceEnabled	-	the web gates open only at the scale, on purpose
-web_master	device	ui/web_screen.cpp:webSetMasterEnabled	-	the web gates open only at the scale, on purpose
-web_pass	device	ui/web_screen.cpp:webSetPassword	-	the web gates open only at the scale, on purpose
+web_pass	device	ui/app_link_screen.cpp:webSetPassword	-	the sync password is set at the scale, the app only types it in
 whole_gram	both	registry	registry
 wifi_pass	device	ui/wifi_pass_screen.cpp:wifiSetupSubmitPassword	-	the App Edition has no web pages
 wifi_ssid	device	ui/wifi_setup_screen.cpp:wifiSetupConnectWith	-	the App Edition has no web pages
@@ -149,9 +113,6 @@ zero_offset	device	ui/factor_screen.cpp:saveTareOffset	-	set while calibrating
 #          named table and a new snprintf() key prefix fail until listed.
 # @wrapper a function of the file that passes its first argument on as the
 #          key: path, function, why. Its calls with a literal count as keys.
-@site	services/backend.cpp	k.ip,k.auth,k.user,k.secret,k.bind,backendProfileKeys(p.id	KEYS.ip,KEYS.auth,KEYS.user,KEYS.secret,KEYS.bind	the keys of the active profile (services/backend_profiles.cpp)
-@site	services/backend_profiles.cpp	KEYS[BP_OTHER].ip,backendProfileKeys(id	KEYS.ip,KEYS.auth,KEYS.user,KEYS.secret,KEYS.bind	one set of keys per profile
-@site	services/server_sets.cpp	keyOf(i,keyOf(SLOT_NAME,keyOf(SLOT_PROFILE,keyOf(SLOT_SM_AUTH,s.active,s.parked	SLOTS.active,SLOTS.parked	every key of a server set, active and parked
 @site	services/settings_registry.cpp	s.id	-	the registry's own ids, each a row of this list
 @site	services/wifi_known.cpp	ks,kp	wk_*	one SSID and password per remembered network
 @site	ui/display_screen.cpp	key,row.key	SOUND_ROWS.key	saveBool() below, fed from the sound table

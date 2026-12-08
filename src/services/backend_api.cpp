@@ -11,14 +11,11 @@
 #include "services/spool_link_rules.h"
 #include "services/app_store.h"
 #include "services/backend.h"
-#include "services/backend_profiles.h"
 #include "services/http_progress.h"
 #include "services/list_limits.h"
 #include "services/native_tag_probe.h"
 #include "services/device_name.h"
 #include "services/spoolman_api.h"
-#include "services/spoolman_filament.h"
-#include "services/spoolman_filament_db.h"
 #include "services/tag_field.h"
 #include "services/tag_uid.h"
 #include "services/text_util.h"
@@ -292,7 +289,7 @@ const char* backendReaderId() {
 }
 
 bool backendReportsScans() {
-  return backendHasNativeTags() || backendMode() == BACKEND_FILAMAN;
+  return backendHasNativeTags();
 }
 
 int backendTagScan(const char* base_url, const char* uid, const char* alt_uid,
@@ -583,9 +580,9 @@ bool backendCanTareSpool() {
 }
 
 bool backendCanTareFilamentOrVendor() {
-  // BamBuddy has no filament type and no vendor as objects - brand and
-  // material are plain strings on the spool, so there is nothing to write to.
-  return backendMode() != BACKEND_BAMBUDDY;
+  // The app inventory keeps the empty weight per spool: filament types and
+  // makers are the app's, and the scale cannot write them (app_store: 501).
+  return false;
 }
 
 // ============================================================
@@ -614,12 +611,12 @@ const char* backendFdbBaseUrl() {
 }
 
 bool backendCanBrowseFilamentDb() {
-  return true;
+  return false;   // no filament database: the app owns the filament types
 }
 
 int backendFdbLoadIndex(const char* base_url) {
-  if (backendMode() != BACKEND_SPOOLMAN) return notSupported("FdbLoadIndex");
-  return spoolmanFdbLoadIndex(base_url);
+  (void)base_url;
+  return notSupported("FdbLoadIndex");
 }
 
 int backendFdbLoadPairs(const char* base_url, const char* maker) {
@@ -627,8 +624,8 @@ int backendFdbLoadPairs(const char* base_url, const char* maker) {
 }
 
 int backendFdbLoadEntries(const char* base_url, const char* maker, const char* material) {
-  if (backendMode() != BACKEND_SPOOLMAN) return notSupported("FdbLoadEntries");
-  return spoolmanFdbLoadEntries(base_url, maker, material);
+  (void)base_url; (void)maker; (void)material;
+  return notSupported("FdbLoadEntries");
 }
 
 void backendFdbCompleteInput(TagCreateInput* in) {
@@ -648,45 +645,16 @@ void backendLookupColorName(const char* hex6, const char* material,
 
 
 void backendPlanTagFilament(const TagCreateInput& in, TagFilamentPlan* plan) {
-  HttpStallTime stall(__func__);   // the loop stands still for this call
   tagFilamentPlanClear(plan);
-  // The app backend has no filament database and no density to ask for: the
-  // spool is created from the tag alone and the app files it under a type.
-  if (appStoreUrl(backendBaseUrl())) {
-    tagCreateSpoolmanName(in, plan->name, sizeof(plan->name));
-    plan->spool_weight_g = in.spool_weight_g;
-    plan->state = TFS_CREATE_TAG;
-    logSDf("Tag create plan: %s %s for the app inventory", in.vendor, in.material);
-    return;
-  }
-  switch (backendMode()) {
-    default:
-      spoolmanPlanTagFilament(backendBaseUrl(), in, plan);
-      break;
-  }
-  // A maker's fixed core gives way to an empty spool the brand has on file:
-  // the filament is then created without one and inherits the brand's, the
-  // way the lookup's chain reads it (spoolTare()).
-  if (in.spool_weight_default && plan->vendor_spool_weight_g > 0) plan->spool_weight_g = 0;
-  logSDf("Tag create plan: %s %s %s art=%s -> state %d, filament %d \"%s\" (%d g), tare %d/%d/%d g",
-         in.vendor, in.material, in.subtype, in.article, (int)plan->state,
-         plan->filament_id, plan->name, plan->found_net_weight_g, plan->found_spool_weight_g,
-         plan->vendor_spool_weight_g, plan->spool_weight_g);
+  // No filament database and no density to ask for: the spool is created from
+  // the tag alone and the app files it under one of its filament types.
+  tagCreateSpoolmanName(in, plan->name, sizeof(plan->name));
+  plan->spool_weight_g = in.spool_weight_g;
+  plan->state = TFS_CREATE_TAG;
+  logSDf("Tag create plan: %s %s for the app inventory", in.vendor, in.material);
 }
 
-// The filament the new spool goes under: the one the plan found, or a new
-// one. 200 with *out_id set, or the failing request's code.
-static int filamentForSpool(const TagCreateInput& in, const TagFilamentPlan& plan,
-                            TagCreateResult* out, int* out_id) {
-  *out_id = plan.filament_id;
-  if (plan.state == TFS_FOUND) return 200;
-  if (plan.state != TFS_CREATE_DB && plan.state != TFS_CREATE_TAG) return -1;
-  const int code = spoolmanCreateTagFilament(backendFdbBaseUrl(), in, plan, out_id);
-  out->filament_id = *out_id;
-  if (*out_id > 0) return 200;
-  // A success without an id is no filament either.
-  return (code == 200 || code == 201) ? -1 : code;
-}
+
 
 int backendPatchSpoolPrice(int spool_id, float price, float label_weight_g, uint32_t timeout_ms) {
   HttpStallTime stall(__func__);   // the loop stands still for this call
@@ -697,14 +665,6 @@ int backendPatchSpoolPrice(int spool_id, float price, float label_weight_g, uint
   }
 }
 
-// The price on a spool that exists now. Its own request: the create calls
-// know no price.
-static void patchSpoolPrice(int spool_id, float price, TagCreateResult* out) {
-  if (price <= 0.0f || spool_id <= 0) return;
-  const int code = spoolmanPatchSpoolPrice(backendBaseUrl(), spool_id, price);
-  out->price_lost = !backendWriteOk(code);
-  if (out->price_lost) logSDf("Tag create: price %.2f for spool %d -> HTTP %d", price, spool_id, code);
-}
 
 
 // The app backend: the spool goes into the scale's copy of the app
@@ -727,30 +687,8 @@ static int appCreateFromTag(const TagCreateInput& in, const TagFilamentPlan& pla
 
 int backendCreateFromTag(const TagCreateInput& in, const TagFilamentPlan& plan,
                          const TagSpoolValues& v, TagCreateResult* out) {
-  HttpStallTime stall(__func__);   // the loop stands still for this call
   *out = TagCreateResult{};
-  if (appStoreUrl(backendBaseUrl())) return appCreateFromTag(in, plan, v, out);
-  int filament_id = 0;
-  int code = filamentForSpool(in, plan, out, &filament_id);
-  if (code != 200) return code;
-  // What the new spool is weighed against. Spoolman keeps the chain itself
-  // (spoolTare()): a tare inherited from the filament or the brand is not
-  // copied onto the spool, so a later correction there still reaches it.
-  // FilaMan subtracts the spool's own empty weight on its side, so it gets
-  // the value whichever level it came from.
-  // An empty spool picked under Options goes to this spool in every case,
-  // never to the filament or the brand: there it would become the default of
-  // every spool of theirs.
-  uint8_t tare_from = TARE_NONE;
-  int tare = tagCreateTare(in, plan, &tare_from, nullptr);
-  if (v.chosen_tare_g > 0) { tare = v.chosen_tare_g; tare_from = TARE_SPOOL; }
-  const bool inherited = tare_from == TARE_FILAMENT || tare_from == TARE_VENDOR;
-  const float spool_w = (inherited && !backendIsFilaMan()) ? 0.0f : (float)tare;
-  out->spool_sent = true;
-  code = spoolmanCreateSpool(backendBaseUrl(), filament_id, (float)v.label_weight,
-                          spool_w, v.remaining, &out->spool_id);
-  if (backendWriteOk(code)) patchSpoolPrice(out->spool_id, v.price, out);
-  return code;
+  return appCreateFromTag(in, plan, v, out);
 }
 
 int backendCreateSpoolField(const char* base_url, const char* field_name,
@@ -987,6 +925,7 @@ bool backendCanPatchLastDried() {
 
 int backendServerSpools(SpoolChoice* out, int max, int* n) {
   HttpStallTime stall(__func__);   // the loop stands still for this call
+  (void)out; (void)max;
   *n = 0;
-  return spoolmanVendorSpools(backendBaseUrl(), out, max, n);
+  return 200;   // the app keeps no empty spools of makers to pick from
 }

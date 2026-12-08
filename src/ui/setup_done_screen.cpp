@@ -10,13 +10,13 @@
 #include "app_config.h"
 #include "factor_screen.h"
 #include "hardware/sd_logger.h"
-#include "lang.h"
-#include "services/backend.h"
-#include "services/backend_profiles.h"
+#include "services/app_store.h"
 #include "services/user_options.h"
 #include "setup_frame.h"
 #include "ui_common.h"
 #include "theme.h"
+// Last: T() is a macro, ArduinoJson (via app_store.h) uses T as a name.
+#include "lang.h"
 
 #define DONE_CARD_X       12
 #define DONE_CARD_Y       54
@@ -87,22 +87,6 @@ static int addDoneRow(lv_obj_t *card, int y, const DoneRow &r, bool last) {
   return y + h;
 }
 
-// FilaMan cannot work without its key and token. BamBuddy's key may stay
-// empty - an instance without authentication answers without it - unless
-// the address test met one that asked for it.
-static bool credentialsMissing() {
-  // An online service answers nothing without its key.
-  if (backendProfileIsOnline()) return !spoolmanAuthActive();
-  return false;
-}
-
-// Under the backend row: what is still missing, if anything.
-static const char *backendRowSub() {
-  if (setupServerLater())   return T(STR_SP_NO_ANSWER);
-  if (credentialsMissing()) return T(STR_SETUP_DONE_CREDS);
-  return nullptr;
-}
-
 static lv_obj_t *buildDoneCard(lv_obj_t *scr) {
   lv_obj_t *card = lv_obj_create(scr);
   lv_obj_set_pos(card, DONE_CARD_X, DONE_CARD_Y);
@@ -121,16 +105,17 @@ static lv_obj_t *buildDoneCard(lv_obj_t *scr) {
   snprintf(factor, sizeof(factor), T(STR_CAL_FACTOR_SHORT), cal_factor);
   const bool calibrated = cal_factor != CAL_FACTOR_DEFAULT;
 
-  // An online service by its short host, as on the backend settings page:
-  // "spooly.eu", not a cut "https://spool...".
-  char host[48];
-  if (backendProfileIsOnline()) backendProfileShortHost(backendHost(), host, sizeof(host));
-  else                          snprintf(host, sizeof(host), "%s", backendHost());
+  // The app row: synced, with the spools it brought, or where to do it later.
+  AppStoreInfo info;
+  appStoreInfo(&info);
+  const bool synced = info.synced_at != 0;
+  char spools[24];
+  snprintf(spools, sizeof(spools), "%d %s", info.spools, T(STR_SPOOLS_WORD));
 
   int y = 0;
   y = addDoneRow(card, y, { wifi_ok, T(STR_SETUP_TILE_WIFI), cfg_wifi_ssid, nullptr }, false);
-  y = addDoneRow(card, y, { backendRowSub() == nullptr, backendName(), host,
-                            backendRowSub() },
+  y = addDoneRow(card, y, { synced, T(STR_APP_LINK_TILE), synced ? spools : nullptr,
+                            synced ? nullptr : T(STR_SETUP_DONE_APP_LATER) },
                  !g_scale_fitted);
   if (g_scale_fitted) {
     y = addDoneRow(card, y, { calibrated,
@@ -152,13 +137,7 @@ void showSetupDoneScreen() {
   setupHeader(scr_setup_done, T(STR_SETUP_DONE_TITLE), SETUP_STEP_NONE, nullptr);
   buildDoneCard(scr_setup_done);
 
-  // A first setup restarts into the backend's colours: then that is what Start
-  // does, and the spool hint would only show for the moment before it.
-  const char *colours_from = setupColoursFrom();
-  char colours[96];
-  if (colours_from) snprintf(colours, sizeof(colours), T(STR_SETUP_DONE_COLOURS), colours_from);
-  lv_obj_t *hint = setupCenteredLabel(scr_setup_done,
-                                      colours_from ? colours : T(STR_SETUP_DONE_HINT),
+  lv_obj_t *hint = setupCenteredLabel(scr_setup_done, T(STR_SETUP_DONE_HINT),
                                       UI_FONT_SMALL, DONE_CARD_W);
   lv_obj_set_style_text_color(hint, lv_color_hex(UI_COL_INK_2), 0);
   lv_obj_set_pos(hint, DONE_CARD_X, DONE_HINT_Y);

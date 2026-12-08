@@ -47,26 +47,7 @@ extern bool tare_mark_sync_pending;
 // ("Last used" or "Last weighed") follows from the loop.
 extern bool lu_caption_pending;
 extern bool show_lastused_pending;
-extern bool show_backend_pending;
-extern bool show_online_pending;
 
-// Set by the web route, consumed in appLoop(). Not applied in the handler
-// itself: that runs in the loop task, already deep in the WebServer stack, and
-// backendApplyMode() rebuilds screens and makes requests of its own. The loop
-// task has 16 kB, and that nesting is what overflowed it before.
-extern bool backend_mode_change_pending;
-extern uint8_t pending_backend_mode;
-// Which online service was asked for (services/backend_profiles.h). From the
-// web only the switch; from the device's page the browser follows in one pass.
-extern bool backend_profile_change_pending;
-extern bool online_pick_pending;
-extern uint8_t pending_backend_profile;
-// The same for exchanging the active server set for the parked one
-// (backendApplySetSwap()), from the web page and later from the device.
-extern bool server_set_swap_pending;
-// The same for new access to the same address (backendApplyAuth()): a screen
-// to clear, and caches that belong to the account left behind.
-extern bool server_access_change_pending;
 // The AMS view. A flag rather than a direct call because building it ends in
 // an HTTP request, and that must not run inside the LVGL callback that asked
 // for it. Set from wherever a way into the view is offered - the row is two
@@ -81,8 +62,6 @@ extern bool ams_main_assign_pending;
 // The tag view, from the NFC chip in the header. A flag like the AMS view's,
 // so the card is built on the loop and never inside the chip's callback.
 extern bool show_tag_view_pending;
-// The companion field picker, opened from the Spoolman options and rebuilt by
-extern bool show_tag_comp_pending;
 // The tag write screen: opened from the scale menu, and re-rendered by its own
 extern bool show_tagwrite_pending;
 // Which picker of the tag screens to open (ui/tag_settings_screen.h), 0 none.
@@ -94,20 +73,6 @@ extern bool show_language_pending;
 // callback that asks for it - the bus belongs to the loop task.
 extern bool nfc_reset_probe_pending;
 extern bool show_welcome_pending;
-extern bool show_spoolman_options_pending;
-// Turning the card_uids switch on needs the field to exist on the server, so
-// the assistant is opened right away rather than left for the user to find.
-extern bool show_extra_fields_pending;
-// The picker behind it, for which extra field holds the tag UID.
-extern bool show_tag_field_pending;
-// Create the selected tag field on the server. Its own flag rather than a
-// detour through the extra fields assistant, because the row that sets it says
-// "create the field" and has to do exactly that.
-extern bool create_tag_field_pending;
-extern bool show_spoolman_pending;
-// Back to the Connection screen, rebuilt: from the Spoolman screen, and from
-// the WiFi menu and the Bluetooth screen, whose tiles it has to redraw.
-extern bool show_connection_from_spoolman_pending;
 extern bool show_system_pending;
 extern bool show_ota_pending;
 extern bool show_info_pending;
@@ -163,6 +128,8 @@ extern bool i2c_rescan_pending;
 // the WiFi setup and status screens: built on the loop, never from inside
 // the callback of the screen it replaces.
 extern bool show_wifi_menu_pending;
+// Back to the connection menu, rebuilt, from a screen behind it.
+extern bool show_connection_pending;
 // The Bluetooth screen behind its Connection tile.
 extern bool show_bluetooth_pending;
 // The Bluetooth switch was flipped or a scan finished: the screen is rebuilt

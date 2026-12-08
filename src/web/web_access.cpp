@@ -16,14 +16,12 @@
 // parameter, so lang.h has to come after anything that pulls it in.
 #include "lang.h"
 
-// Master defaults ON so browsing the device address gives you something
-// rather than a dead port. The two writing gates default OFF: everything
-// behind them either changes how the scale behaves or writes firmware, and
-// neither should become reachable just because the server is up.
-
-static bool master_on      = true;
-static bool config_on      = false;
-static bool maintenance_on = false;
+// The App Edition serves nothing but the app's sync, and the app has to be
+// able to reach it from the first setup on: no switch takes it down. What
+// guards it is the Host check and, when one is set, the password.
+static const bool master_on      = true;
+static const bool config_on      = true;
+static const bool maintenance_on = false;
 static char s_pass[WEB_PASS_MAX + 1] = "";
 
 bool webMasterEnabled()      { return master_on; }
@@ -49,54 +47,7 @@ void webSetPassword(const char *digits) {
 }
 
 void webAccessLoad() {
-  master_on      = prefsGetBool("web_master", true);
-  config_on      = prefsGetBool("web_config", false);
-  maintenance_on = prefsGetBool("web_maint",  false);
   passFromString(prefsGetString("web_pass", "").c_str());
-}
-
-// Nothing here touches the socket. Whether the server listens is derived
-// once a second in webServerSyncState() from these switches plus the remote
-// link, so there is exactly one place that opens and closes port 80. The
-// previous version kept its own copy of that state here and went out of sync
-// the moment the web screen closed the server behind its back.
-void webSetMasterEnabled(bool on) {
-  master_on = on;
-  prefsPutBool("web_master", on);
-}
-
-void webSetConfigEnabled(bool on) {
-  config_on = on;
-  prefsPutBool("web_config", on);
-}
-
-void webSetMaintenanceEnabled(bool on) {
-  maintenance_on = on;
-  prefsPutBool("web_maint", on);
-}
-
-// What the current visit switched on, so ending it switches off exactly that
-// and leaves alone what was on before.
-static bool s_visit_master = false;
-static bool s_visit_config = false;
-static bool s_visit_maint  = false;
-
-bool webVisitOpen(WebGate g) {
-  if (!master_on) { master_on = true; s_visit_master = true; }
-  if (g == GATE_CONFIG && !config_on)      { config_on = true;      s_visit_config = true; }
-  if (g == GATE_MAINT  && !maintenance_on) { maintenance_on = true; s_visit_maint  = true; }
-  return s_visit_master || s_visit_config || s_visit_maint;
-}
-
-bool webVisitEnd() {
-  if (!s_visit_master && !s_visit_config && !s_visit_maint) return false;
-  if (s_visit_master) master_on      = false;
-  if (s_visit_config) config_on      = false;
-  if (s_visit_maint)  maintenance_on = false;
-  logSDf("Web: visit over, closed%s%s%s", s_visit_master ? " master" : "",
-         s_visit_config ? " config" : "", s_visit_maint ? " maintenance" : "");
-  s_visit_master = s_visit_config = s_visit_maint = false;
-  return true;
 }
 
 bool webGateOpen(WebGate g) {

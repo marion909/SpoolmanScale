@@ -9,6 +9,7 @@
 
 #include "header_status.h"
 #include "hardware/sd_logger.h"
+#include "app_link_screen.h"
 #include "lang.h"
 #include "services/backend.h"
 #include "services/time_service.h"
@@ -107,18 +108,15 @@ static void buildConnCard(lv_obj_t *scr) {
 }
 
 // Main button: on after a working link, to the password again after a
-// failed one. Outside the setup "on" keeps leading straight to the address
-// screen, as it always did.
+// failed one. "On" is the app link either way: a new network usually means a
+// new address, and the app has to be told.
 static void onConnMain(lv_event_t *e) {
   if (conn_result == CONN_FAILED) {
     logSD("BTN: WifiConnecting -> Password again");
     showWifiPassScreen();
-  } else if (setup_active) {
-    logSD("BTN: WifiConnecting -> Next (Backend)");
-    show_backend_pending = true;
   } else {
-    logSD("BTN: WifiConnecting -> Next (Address)");
-    show_spoolman_pending = true;
+    logSD("BTN: WifiConnecting -> Next (App link)");
+    showAppLinkScreen();
   }
 }
 
@@ -148,7 +146,7 @@ static void fillConnSuccess() {
   if (conn_bar.main_label) {
     char nb[32];
     if (setup_active) copyT(nb, sizeof(nb), STR_BTN_NEXT);
-    else              snprintf(nb, sizeof(nb), "%s", backendName());
+    else              copyT(nb, sizeof(nb), STR_APP_LINK_TILE);
     const size_t n = strlen(nb);
     snprintf(nb + n, sizeof(nb) - n, "  " LV_SYMBOL_RIGHT);
     lv_label_set_text(conn_bar.main_label, nb);

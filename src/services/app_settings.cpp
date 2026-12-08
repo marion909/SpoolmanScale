@@ -30,14 +30,10 @@
 void loadPrefs() {
   String ssid = prefsGetString("wifi_ssid", cfg_wifi_ssid);
   String pass = prefsGetString("wifi_pass", cfg_wifi_password);
-  String ip   = prefsGetString("spoolman_ip", cfg_spoolman_ip);
   strncpy(cfg_wifi_ssid, ssid.c_str(), sizeof(cfg_wifi_ssid) - 1);
   cfg_wifi_ssid[sizeof(cfg_wifi_ssid)-1] = '\0';
   strncpy(cfg_wifi_password, pass.c_str(), sizeof(cfg_wifi_password) - 1);
   cfg_wifi_password[sizeof(cfg_wifi_password)-1] = '\0';
-  strncpy(cfg_spoolman_ip, ip.c_str(), sizeof(cfg_spoolman_ip) - 1);
-  cfg_spoolman_ip[sizeof(cfg_spoolman_ip)-1] = '\0';
-  backendComposeBase(cfg_spoolman_base, sizeof(cfg_spoolman_base), cfg_spoolman_ip);
 
   cal_factor = prefsGetFloat("cal_factor", CAL_FACTOR_DEFAULT);
   // Only the impossible is repaired, not the merely unusual. A factor of zero
@@ -176,9 +172,3 @@ bool preferConnectedNetwork(const char* ssid) {
   return true;
 }
 
-void saveSpoolmanIP(const char* ip) {
-  strncpy(cfg_spoolman_ip, ip, sizeof(cfg_spoolman_ip) - 1);
-  cfg_spoolman_ip[sizeof(cfg_spoolman_ip)-1] = '\0';
-  backendComposeBase(cfg_spoolman_base, sizeof(cfg_spoolman_base), ip);
-  prefsPutString("spoolman_ip", ip);
-}

@@ -18,7 +18,6 @@
 #include "more_info_screen.h"
 #include "app/deferred_actions.h"
 #include "app/id_spool.h"
-#include "spoolman_screen.h"
 #include "tare_entry.h"
 #include "weight_button.h"
 #include "weight_popup.h"
@@ -522,7 +521,6 @@ void showConfirmPopup(const char* msg, int action) {
     if (act == 3) s_job = CJ_ARCHIVE;
     // 7 = release the tag of the spool just archived. Flags only.
     if (act == 7) freeTagConfirmed();
-    if (act == 4) spoolmanClearHost();
     // 5 = downgrade confirmed on the OTA screen. Only the flag here; the
     // download runs from appLoop().
     if (act == 5) gh_downgrade_pending = true;

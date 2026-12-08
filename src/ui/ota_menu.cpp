@@ -9,7 +9,6 @@
 #include "app_config.h"
 #include "hardware/sd_logger.h"
 #include "lang.h"
-#include "ota_browser.h"
 #include "services/ota_state.h"
 #include "ui_common.h"
 #include "update_badges.h"
@@ -36,39 +35,9 @@ void buildOtaScreen() {
       show_system_pending = true;
     });
 
-  lv_obj_t *btn_browser = lv_btn_create(scr_ota);
-  lv_obj_set_size(btn_browser, 456, 80);
-  lv_obj_set_pos(btn_browser, 12, 58);
-  lv_obj_set_style_bg_color(btn_browser, lv_color_hex(UI_COL_ROW), 0);
-  lv_obj_set_style_bg_color(btn_browser, lv_color_hex(UI_COL_ROW_PRESS_FILL), LV_STATE_PRESSED);
-  lv_obj_set_style_radius(btn_browser, 10, 0);
-  lv_obj_set_style_shadow_width(btn_browser, 0, 0);
-  lv_obj_set_style_border_width(btn_browser, 1, 0);
-  lv_obj_set_style_border_color(btn_browser, lv_color_hex(UI_COL_ROW_PRESSED), 0);
-  { lv_obj_t *ico = lv_label_create(btn_browser);
-    lv_label_set_text(ico, LV_SYMBOL_UPLOAD);
-    lv_obj_set_style_text_color(ico, lv_color_hex(UI_COL_ACCENT), 0);
-    lv_obj_set_style_text_font(ico, &lv_font_montserrat_ext_24, 0);
-    lv_obj_align(ico, LV_ALIGN_CENTER, 0, -24);
-    lv_obj_t *lbl = lv_label_create(btn_browser);
-    lv_label_set_text(lbl, T(STR_OTA_BROWSER));
-    lv_obj_set_style_text_color(lbl, lv_color_hex(UI_COL_INK), 0);
-    lv_obj_set_style_text_font(lbl, &lv_font_montserrat_ext_18, 0);
-    lv_obj_set_style_text_align(lbl, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(lbl, LV_ALIGN_CENTER, 0, 4);
-    lv_obj_t *sub = lv_label_create(btn_browser);
-    lv_label_set_text(sub, T(STR_OTA_BROWSER_SUB));
-    lv_obj_set_style_text_color(sub, lv_color_hex(UI_COL_CAPTION), 0);
-    lv_obj_set_style_text_font(sub, &lv_font_montserrat_ext_14, 0);
-    lv_obj_set_style_text_align(sub, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(sub, LV_ALIGN_CENTER, 0, 26); }
-  lv_obj_add_event_cb(btn_browser, [](lv_event_t *e){
-    showOtaBrowserScreen();
-  }, LV_EVENT_CLICKED, NULL);
-
   lv_obj_t *btn_gh = lv_btn_create(scr_ota);
   lv_obj_set_size(btn_gh, 456, 80);
-  lv_obj_set_pos(btn_gh, 12, 150);
+  lv_obj_set_pos(btn_gh, 12, 58);
   lv_obj_set_style_bg_color(btn_gh, lv_color_hex(UI_COL_ROW), 0);
   lv_obj_set_style_bg_color(btn_gh, lv_color_hex(UI_COL_ROW_PRESS_FILL), LV_STATE_PRESSED);
   lv_obj_set_style_radius(btn_gh, 10, 0);

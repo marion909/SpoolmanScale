@@ -16,7 +16,7 @@
 #include "services/ota_state.h"
 #include "ui_common.h"
 #include "update_badges.h"
-#include "web_screen.h"
+#include "app_link_screen.h"
 #include "reboot_popup.h"
 #include "theme.h"
 
@@ -157,10 +157,6 @@ void buildSystemScreen() {
   lv_obj_set_scrollbar_mode(list, LV_SCROLLBAR_MODE_AUTO);
   lv_obj_clear_flag(list, LV_OBJ_FLAG_SCROLL_ELASTIC);
 
-  // Ordered by how often it is reached, with the two that cannot be taken
-  // back at the bottom behind their own styling.
-  addRow(list, LV_SYMBOL_WIFI, T(STR_WEB_TITLE), T(STR_BTN_WEB_SUB),
-    [](lv_event_t *e){ logSD("BTN: System -> Web"); showWebScreen(); });
 
   lv_obj_t *row_fw =
   addRow(list, LV_SYMBOL_DOWNLOAD, T(STR_BTN_FW_UPDATE), T(STR_BTN_FW_SUB),

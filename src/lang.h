@@ -2258,6 +2258,23 @@ enum StringID {
   STR_W_SETUP_BANNER,        // Web backend during the setup: %d step, %d steps
   STR_W_SEC_THEME_SUB,       // Web settings: the theme row, what the theme covers
   STR_SETUP_DONE_COLOURS,    // Setup summary: Start restarts into %s = the backend's colours
+  STR_APP_LINK_TITLE,        // App link: screen title and setup step
+  STR_APP_LINK_TILE,         // Connection menu: the tile to the app link
+  STR_APP_LINK_HOWTO,        // App link: what to do with the address
+  STR_APP_LINK_WAIT,         // App link: no sync yet
+  STR_APP_LINK_SYNCED,       // App link: %s = when, %d = spools
+  STR_APP_LINK_STORED,       // App link: stored copy, no sync this boot
+  STR_APP_LINK_NOW,          // App link: synced less than a minute ago
+  STR_APP_LINK_MIN,          // App link: synced %d minutes ago
+  STR_APP_LINK_HOURS,        // App link: synced %d hours ago
+  STR_APP_LINK_PENDING,      // App link: dirty count
+  STR_APP_LINK_PASS_SUB_SET, // App link: password row, set
+  STR_APP_LINK_PASS_SUB_UNSET, // App link: password row, unset
+  STR_APP_LINK_PASS_HINT,    // App link: numpad hint
+  STR_APP_LINK_PASS_INFO,    // App link: password info popup
+  STR_APP_LINK_NO_IP,        // App link: no address to show
+  STR_SPOOLS_WORD,           // Plural word after a count
+  STR_SETUP_DONE_APP_LATER,  // Setup summary: app row, no sync yet
   STR_COUNT
 };
 

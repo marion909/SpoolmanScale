@@ -15,16 +15,12 @@ int main() {
     assert(weightWriteProblemOf(code, true) == WEIGHT_WRITE_FINE);
     assert(weightWriteProblemOf(code, false) == WEIGHT_WRITE_FINE);
   }
-  // The refusal popup says these; a second one would only stand in its way.
-  const int refused[] = {401, 402, 403, 429};
-  for (int code : refused) assert(weightWriteProblemOf(code, true) == WEIGHT_WRITE_FINE);
-
   assert(weightWriteProblemOf(409, true) == WEIGHT_WRITE_NO_TARE);
   // FilaMan and BamBuddy: a 409 says nothing about the empty weight.
   assert(weightWriteProblemOf(409, false) == WEIGHT_WRITE_NOT_SAVED);
 
   // No answer at all, and every other no: the weight did not arrive.
-  const int lost[] = {400, 404, 422, 500, 503, 0, -1, -11};
+  const int lost[] = {400, 401, 403, 404, 422, 500, 503, 0, -1, -11};
   for (int code : lost) assert(weightWriteProblemOf(code, true) == WEIGHT_WRITE_NOT_SAVED);
   return 0;
 }

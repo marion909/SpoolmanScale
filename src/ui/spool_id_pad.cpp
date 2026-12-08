@@ -14,7 +14,6 @@
 #include "services/backend.h"
 #include "services/backend_api.h"
 #include "services/server_reach.h"
-#include "services/server_refusal.h"
 #include "services/spool_color.h"
 #include "ui/copy_tagless.h"
 #include "ui/theme.h"
@@ -246,13 +245,7 @@ static void buildColumn() {
       buildMessageCard(buf, UI_COL_WARN, T(STR_IDPAD_NOT_FOUND_HINT));
       break;
     case SIP_FAILED:
-      // A server that answered "no" is named for what it said, not as one
-      // that is down.
-      if (serverRefusalOf(s_fail_code) != REFUSAL_NONE) {
-        snprintf(buf, sizeof(buf), "%s", T(serverRefusalTitleId(serverRefusalOf(s_fail_code))));
-      } else {
-        backendText(T(STR_NO_CONNECTION_TO), buf, sizeof(buf));
-      }
+      backendText(T(STR_NO_CONNECTION_TO), buf, sizeof(buf));
       buildMessageCard(buf, UI_COL_WARN, nullptr);
       buildAction(STR_IDPAD_SEARCH);
       break;
@@ -339,9 +332,6 @@ static SipState fetchSpool(int id) {
   if (code != 200) {
     logSDf("SpoolIdPad: spool %d not readable, code %d", id, code);
     s_fail_code = code;
-    // A refusal asks for its popup there, as in every other flow. Only a
-    // refusal: a server that is down keeps the pad's own line, as before.
-    if (serverRefusalOf(code) != REFUSAL_NONE) serverReachNote(code, true);
     return SIP_FAILED;
   }
   JsonObjectConst sp = doc.as<JsonObjectConst>();

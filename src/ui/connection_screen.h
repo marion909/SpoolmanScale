@@ -1,6 +1,6 @@
 #pragma once
 
 void buildConnectionScreen();
-// Deletes the screen together with its 2 s IP refresh timer and the label the
-// timer writes. Every delete of scr_connection goes through here.
+// Built fresh and shown, from the settings tile and from the screens behind it.
+void showConnectionScreen();
 void closeConnectionScreen();

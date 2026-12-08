@@ -14,7 +14,6 @@
 #include "hardware/sd_logger.h"
 #include "services/auto_weight_state.h"
 #include "services/backend.h"
-#include "services/backend_profiles.h"
 #include "services/prefs_store.h"
 #include "services/tag_field.h"
 #include "services/user_options.h"
@@ -34,31 +33,12 @@
 //  Hooks the table points at
 // ---------------------------------------------------------------------------
 
-// card_uids only means anything on a field with a list format, which is
-// card_uids alone. With any other field selected there is no setting there to
-// explain, so the row is absent rather than disabled.
-static bool appliesCardUids() { return tagFieldIsList(); }
-
 // The second tag question only where a second tag has somewhere to go. Asked
 // of the source rather than of the server, because this runs from the screen
 // build and from the web page and must not reach the network - see the comment
 // on tagFieldHoldsSeveral(). The server half is settled later, by
 // backendCanHoldSecondTag(), at the moment the question would be asked.
 static bool appliesSecondTag() { return tagFieldHoldsSeveral(); }
-
-// A companion field is a question only beside the native tags: on an extra
-// field as the tag field, that field is the binding and always written.
-static bool appliesTagComp() { return tagFieldIsNative() && !backendProfileFixedTags(); }
-
-// The fields the scale keeps on the server, and the chip uid beside them: on a
-// service that keeps its tags itself there is nothing to choose or to create.
-static bool appliesOwnFields() { return !backendProfileFixedTags(); }
-
-// Indexed by TagCompanion. The field names are what the user sees on the
-// Spoolman side and read the same in every language.
-static const uint16_t OPT_TAG_COMP[] = {
-  STR_TAG_COMP_OFF, STR_TAG_COMP_TAG, STR_TAG_COMP_NFCID
-};
 
 // The two fields the scale needs, named rather than described: the field names
 // are what the user sees on the Spoolman side and are not translated. The tag
@@ -142,61 +122,22 @@ static void scaleFittedChanged() { setScaleFitted(g_scale_fitted); }
 // ---------------------------------------------------------------------------
 const SettingDesc SETTINGS[] = {
 
-  // ---- Spoolman ----------------------------------------------------------
-
-  // Extra fields. No help circle: it had none, and the subtitle already names
-  // the two fields, which is the whole content the popup would have had.
-  { "sp_fields", SET_SUBMENU, SC_SPOOLMAN, nullptr,
-    STR_EXTRA_FIELDS_TITLE, 0, 0, LV_SYMBOL_LIST,
-    0, 0, nullptr,
-    appliesOwnFields, subExtraFields, nullptr, OPEN_SP_EXTRA_FIELDS, nullptr, false },
-
-  // The companion field beside the native tags: extra.tag for OpenSpoolman
-  // or extra.nfc_id for tools of one's own. Right under the fields because it
-  // is one more field the scale may write. The id is the NVS key
-  // tagFieldAutoSelect() decides the default under (TAG_COMP_KEY). A screen of
-  // its own on the device, a plain choice on the web.
-  { TAG_COMP_KEY, SET_ENUM, SC_SPOOLMAN, &g_tag_comp,
-    STR_TAG_COMP, 0, STR_TAG_COMP_INFO, LV_SYMBOL_SHUFFLE,
-    TAG_COMP_OFF, TAG_COMP_COUNT, OPT_TAG_COMP,
-    appliesTagComp, nullptr, nullptr, OPEN_TAG_COMP, nullptr, true },
-
-  // Linking more than one tag to a spool. Below the extra fields because it
-  // depends on one of them being selected, and because it is the rarer setting.
-  { "cu_write", SET_BOOL, SC_SPOOLMAN, &g_card_uids_write,
-    STR_CU_WRITE, STR_CU_WRITE_SUB, STR_CU_WRITE_INFO, LV_SYMBOL_PLUS,
-    0, 0, nullptr,
-    appliesCardUids, nullptr, nullptr, OPEN_NONE, nullptr, false },
-
-  // The tag on the other flange. Beside the row above because both answer the
-  // same question - more than one tag per spool - and SC_ALL because FilaMan
-  // has a second slot of its own since 1.3.1. It therefore heads the list in
-  // FilaMan mode too, which is where it belongs: it is about linking, and
-  // everything below it is about weighing.
+  // The tag on the other flange: an original spool often carries one on each
+  // side, and the app keeps both. First in the list because it is about
+  // linking, and everything below it is about weighing.
   { "tag2_ask", SET_BOOL, SC_ALL, &g_tag2_ask,
     STR_TAG2_ASK, STR_TAG2_ASK_SUB, STR_TAG2_ASK_INFO, LV_SYMBOL_COPY,
     0, 0, nullptr,
-    appliesSecondTag, nullptr, nullptr, OPEN_NONE, nullptr, false },
+    appliesSecondTag, nullptr, nullptr, OPEN_NONE, nullptr, false,
+    false, SEC_SCALE },
 
   // The card for a spool the inventory does not know. Beside the second tag
   // because both are questions the scale asks on its own around a link.
   { "unk_ask", SET_BOOL, SC_ALL, &g_unk_ask,
     STR_UNK_ASK, STR_UNK_ASK_SUB, STR_UNK_ASK_INFO, LV_SYMBOL_BELL,
     1, 0, nullptr,
-    nullptr, nullptr, nullptr, OPEN_NONE, nullptr, false },
-
-  // Copying the hardware uid into the field Happy Hare reads. Offered on every
-  // server the user runs, unlike the row above: it hangs on no tag field,
-  // because it writes beside the binding rather than into it.
-  //
-  // Deliberately not hidden when the server has no rfid_tag field. That would
-  // need a probe from inside a screen build, and it would be a dead end - the
-  // row is how the field gets created in the first place. The write checks
-  // instead, and says so in the log.
-  { "hw_uid_write", SET_BOOL, SC_SPOOLMAN, &g_hw_uid_write,
-    STR_HW_UID_WRITE, STR_HW_UID_WRITE_SUB, STR_HW_UID_WRITE_INFO, LV_SYMBOL_UPLOAD,
-    0, 0, nullptr,
-    appliesOwnFields, nullptr, nullptr, OPEN_NONE, nullptr, false },
+    nullptr, nullptr, nullptr, OPEN_NONE, nullptr, false,
+    false, SEC_SCALE },
 
   // ---- Spools & scale ----------------------------------------------------
   //

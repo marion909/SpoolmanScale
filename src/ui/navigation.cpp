@@ -2,7 +2,7 @@
 #include "scale_menu.h"
 #include "app/app_state.h"
 #include "ui_common.h"
-#include "web_screen.h"
+#include "app_link_screen.h"
 #include "app/setup_flow.h"
 
 #include <lvgl.h>
@@ -11,17 +11,14 @@
 #include "hardware/sd_logger.h"
 #include "ui/confirm_popup.h"
 #include "ui/connection_screen.h"
-#include "ui/extra_fields_screen.h"
 #include "ui/factor_screen.h"
 #include "ui/language_screen.h"
 #include "ui/nfc_reset_popup.h"
 #include "ui/num_pad.h"
 #include "ui/spool_options_popup.h"
-#include "ui/ota_browser.h"
 #include "ui/ota_github.h"
 #include "ui/reboot_popup.h"
 #include "ui/system_screen.h"
-#include "ui/spoolman_screen.h"
 #include "ui/wifi_info.h"
 #include "ui/wifi_menu_screen.h"
 #include "ui/wifi_saved_screen.h"
@@ -62,30 +59,21 @@ void hideAllOverlays() {
   if (scr_scale_sub)   lv_obj_add_flag(scr_scale_sub,   LV_OBJ_FLAG_HIDDEN);
   if (scr_display)     lv_obj_add_flag(scr_display,     LV_OBJ_FLAG_HIDDEN);
   if (scr_system)      lv_obj_add_flag(scr_system,      LV_OBJ_FLAG_HIDDEN);
-  if (scr_web)         lv_obj_add_flag(scr_web,         LV_OBJ_FLAG_HIDDEN);
+  if (scr_app_link)    lv_obj_add_flag(scr_app_link,    LV_OBJ_FLAG_HIDDEN);
   if (scr_ota)         lv_obj_add_flag(scr_ota,         LV_OBJ_FLAG_HIDDEN);
-  if (scr_ota_browser) lv_obj_add_flag(scr_ota_browser, LV_OBJ_FLAG_HIDDEN);
-  otaBrowserEndVisit();
   if (scr_ota_github)  lv_obj_add_flag(scr_ota_github,  LV_OBJ_FLAG_HIDDEN);
   if (scr_factor)      lv_obj_add_flag(scr_factor,      LV_OBJ_FLAG_HIDDEN);
   numPadHide();
   closeSpoolOptions();   // a card's Options or the lists of a Tare hold
   if (scr_lastused)    lv_obj_add_flag(scr_lastused,    LV_OBJ_FLAG_HIDDEN);
-  if (scr_backend)     lv_obj_add_flag(scr_backend,     LV_OBJ_FLAG_HIDDEN);
-  if (scr_online)      lv_obj_add_flag(scr_online,      LV_OBJ_FLAG_HIDDEN);
   if (scr_tagwrite)       lv_obj_add_flag(scr_tagwrite,       LV_OBJ_FLAG_HIDDEN);
   if (scr_picker)         lv_obj_add_flag(scr_picker,         LV_OBJ_FLAG_HIDDEN);
   if (scr_timezone)    lv_obj_add_flag(scr_timezone,    LV_OBJ_FLAG_HIDDEN);
-  if (scr_spoolman_options) lv_obj_add_flag(scr_spoolman_options, LV_OBJ_FLAG_HIDDEN);
-  if (scr_tag_comp)      lv_obj_add_flag(scr_tag_comp, LV_OBJ_FLAG_HIDDEN);
-  if (scr_tag_field)     lv_obj_add_flag(scr_tag_field, LV_OBJ_FLAG_HIDDEN);
   if (scr_wifi)        lv_obj_add_flag(scr_wifi,        LV_OBJ_FLAG_HIDDEN);
   if (scr_wifi_menu)   lv_obj_add_flag(scr_wifi_menu,   LV_OBJ_FLAG_HIDDEN);
   hideWifiSavedScreen();
-  if (scr_spoolman)    lv_obj_add_flag(scr_spoolman,    LV_OBJ_FLAG_HIDDEN);
   if (scr_welcome)     lv_obj_add_flag(scr_welcome,     LV_OBJ_FLAG_HIDDEN);
   if (scr_first_boot)  lv_obj_add_flag(scr_first_boot,  LV_OBJ_FLAG_HIDDEN);
-  if (scr_extra_fields) lv_obj_add_flag(scr_extra_fields, LV_OBJ_FLAG_HIDDEN);
   if (scr_setup_done)  lv_obj_add_flag(scr_setup_done,  LV_OBJ_FLAG_HIDDEN);
   if (scr_wifi_setup)  lv_obj_add_flag(scr_wifi_setup,  LV_OBJ_FLAG_HIDDEN);
   if (scr_wifi_pass)   lv_obj_add_flag(scr_wifi_pass,   LV_OBJ_FLAG_HIDDEN);
@@ -113,9 +101,6 @@ void hideAllOverlays() {
 void deleteOtaScreens() {
   if (scr_ota)         { lv_obj_del(scr_ota);         scr_ota         = nullptr; }
   lbl_gh_btn_badge = nullptr;
-  if (scr_ota_browser) { lv_obj_del(scr_ota_browser); scr_ota_browser = nullptr; }
-  otaBrowserEndVisit();
-  lbl_ota_status = nullptr;      // written by the web upload from the loop
   if (scr_ota_github)  { lv_obj_del(scr_ota_github);  scr_ota_github  = nullptr; }
   otaGithubForgetLabels();       // written by the parked check from the loop
 }
@@ -129,12 +114,9 @@ static void deleteSecondaryScreens() {
   closeWifiInfoScreen();
   closeConnectionScreen();
   closeWifiMenuScreen();
-  closeSpoolmanScreen();
   closeWifiConnectingScreen();
   closeWifiPortalScreen();
-  if (scr_backend)  { lv_obj_del(scr_backend);  scr_backend  = nullptr; }
-  if (scr_online)   { lv_obj_del(scr_online);   scr_online   = nullptr; }
-  if (scr_web)      { lv_obj_del(scr_web);      scr_web      = nullptr; }
+  closeAppLinkScreen();
   if (scr_timezone) { lv_obj_del(scr_timezone); scr_timezone = nullptr; }
   closeLanguageScreen();
 }
@@ -166,16 +148,11 @@ void showMainScreen() {
   lbl_factor_cal_weight = nullptr;
   numPadClose();
   closeSpoolOptions();
-  if (scr_spoolman_options) { lv_obj_del(scr_spoolman_options); scr_spoolman_options = nullptr; }
-  if (scr_tag_comp)        { lv_obj_del(scr_tag_comp);        scr_tag_comp        = nullptr; }
   if (scr_tagwrite)        { lv_obj_del(scr_tagwrite);        scr_tagwrite        = nullptr; }
   if (scr_picker)          { lv_obj_del(scr_picker);          scr_picker          = nullptr; }
   if (scr_lastused)    { lv_obj_del(scr_lastused);    scr_lastused    = nullptr; }
   if (scr_welcome)     { lv_obj_del(scr_welcome);     scr_welcome     = nullptr; }
   if (scr_first_boot)  { lv_obj_del(scr_first_boot);  scr_first_boot  = nullptr; }
-  if (scr_extra_fields){ lv_obj_del(scr_extra_fields); scr_extra_fields = nullptr;
-                         resetExtraFieldsScreenState(); }
-  if (scr_tag_field)   { lv_obj_del(scr_tag_field);   scr_tag_field   = nullptr; }
   if (scr_setup_done)  { lv_obj_del(scr_setup_done);  scr_setup_done  = nullptr; }
   // Asynchronously: the X that brings us here sits on one of these two.
   // Kept until the next settings visit, they held the scan list and the typed
@@ -194,19 +171,15 @@ void showMainScreen() {
 
 // The setup's own screens, freed before its scale step: the calibration is
 // its most object-heavy screen, and these are done with - each is rebuilt if
-// the user goes back to it. The backend step stays, because going back from
-// the address asks whether it exists to know where back leads.
+// the user goes back to it.
 void releaseSetupScreens() {
   if (scr_welcome)    { lv_obj_del(scr_welcome);    scr_welcome    = nullptr; }
   if (scr_first_boot) { lv_obj_del(scr_first_boot); scr_first_boot = nullptr; }
   if (scr_wifi_setup) { lv_obj_del(scr_wifi_setup); scr_wifi_setup = nullptr; }
   if (scr_wifi_pass)  { lv_obj_del(scr_wifi_pass);  scr_wifi_pass  = nullptr; }
   closeWifiConnectingScreen();
-  closeSpoolmanScreen();
+  closeAppLinkScreen();
   deleteOtaScreens();
-  if (scr_extra_fields) { lv_obj_del(scr_extra_fields); scr_extra_fields = nullptr;
-                          resetExtraFieldsScreenState(); }
-  if (scr_tag_field)  { lv_obj_del(scr_tag_field);  scr_tag_field  = nullptr; }
   if (scr_timezone)   { lv_obj_del(scr_timezone);   scr_timezone   = nullptr; }
 }
 

@@ -525,16 +525,6 @@ lv_obj_t* addListSection(lv_obj_t* list, int text_id) {
   return lbl;
 }
 
-// Asks for the options screen of whichever backend is active to be rebuilt.
-// Through the pending flag rather than by deleting here: this runs inside the
-// callback of a button on the very screen that would be deleted, and the flag
-// path goes through releaseScreen(), which uses lv_obj_del_async(). The hand
-// written toggles this replaces called lv_obj_del() straight from the callback
-// - the one thing the project's own rules say never to do.
-static void requestOptionsRebuild() {
-  show_spoolman_options_pending = true;
-}
-
 // The scale switch, carried out by the screen rather than by settingSet():
 // through setScaleFitted() for the readings it drops, then the row and the
 // restart question. Both through flags: the rebuild deletes the screen this
@@ -552,8 +542,6 @@ static void scaleFittedTapped() {
 // a numeric window, a reason why one choice is unavailable.
 static void openFromRow(SettingScreen opens) {
   switch (opens) {
-    case OPEN_SP_EXTRA_FIELDS: show_extra_fields_pending    = true; break;
-    case OPEN_TAG_COMP:        show_tag_comp_pending        = true; break;
     case OPEN_TAG_WRITE:       show_tagwrite_pending        = true; break;
     case OPEN_LAST_USED:       show_lastused_pending        = true; break;
     case OPEN_BAG:             show_bag_pending             = true; break;
@@ -585,8 +573,7 @@ static void settingRowClicked(lv_event_t *e) {
   settingSet(*s, now ? 0 : 1);
   logSDf("BTN: Options -> %s %s", s->id, now ? "OFF" : "ON");
   // The list the row sits in is rebuilt to show the new state.
-  if (s->section == SEC_SCALE) scale_sub_rebuild_pending = true;
-  else                         requestOptionsRebuild();
+  scale_sub_rebuild_pending = true;
 }
 
 lv_obj_t* addSettingRow(lv_obj_t *list, const SettingDesc &s) {
