@@ -151,8 +151,12 @@ UiThemeId uiThemeActive() { return s_active; }
 bool uiThemeIsDark() { return THEMES[s_active].dark; }
 
 UiThemeId uiThemeStored() {
-  uint8_t stored = prefsGetUChar(THEME_PREF_KEY, UI_THEME_DARK);
-  return stored < UI_THEME_COUNT ? (UiThemeId)stored : UI_THEME_DARK;
+  // Light by default, like the app. The backend palettes of earlier
+  // versions (Spoolman, FilaMan, ...) map to the app's palette of the same
+  // lightness: they come in pairs, dark even, light odd.
+  uint8_t stored = prefsGetUChar(THEME_PREF_KEY, UI_THEME_LIGHT);
+  if (stored >= UI_THEME_COUNT) return UI_THEME_LIGHT;
+  return (stored & 1u) ? UI_THEME_LIGHT : UI_THEME_DARK;
 }
 
 bool uiThemeStore(UiThemeId id) {
