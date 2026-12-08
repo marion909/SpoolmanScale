@@ -1,9 +1,9 @@
 {
-  "stable": "v1.0.1-app",
-  "stable_sha256": "8f49a93108d375519f9fae98731532dd4eaef16301afbedc6ca781a793224183",
-  "prerelease": "v1.0.1-app",
-  "prerelease_sha256": "8f49a93108d375519f9fae98731532dd4eaef16301afbedc6ca781a793224183",
+  "stable": "v1.1.0-app",
+  "stable_sha256": "4860a8d07319d643aab7492bb1bd349ac3377e7914e7de759f25940cb5b2c2f6",
+  "prerelease": "v1.1.0-app",
+  "prerelease_sha256": "4860a8d07319d643aab7492bb1bd349ac3377e7914e7de759f25940cb5b2c2f6",
   "url": "https://github.com/marion909/SpoolmanScale/releases/latest",
-  "prerelease_size": 2745344,
-  "stable_size": 2745344
+  "prerelease_size": 2502944,
+  "stable_size": 2502944
 }
