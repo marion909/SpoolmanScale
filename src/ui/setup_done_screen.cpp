@@ -93,9 +93,7 @@ static int addDoneRow(lv_obj_t *card, int y, const DoneRow &r, bool last) {
 static bool credentialsMissing() {
   // An online service answers nothing without its key.
   if (backendProfileIsOnline()) return !spoolmanAuthActive();
-  if (backendIsFilaMan())
-    return filamanApiKey()[0] == '\0' || filamanDeviceToken()[0] == '\0';
-  return backendIsBamBuddy() && setupKeyRequired() && bambuddyApiKey()[0] == '\0';
+  return false;
 }
 
 // Under the backend row: what is still missing, if anything.

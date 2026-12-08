@@ -192,14 +192,6 @@ void uiFitHeaderTitle(char* out, size_t n, const char* head, const char* tail, c
 // services/text_util.h, which the AMS parsers can reach too. Included
 // above, so the screens that call them need no change.
 
-// FilaMan's six spool statuses, as the caption to print and the colour to
-// print it in. Shared rather than repeated: a status the server adds has to
-// reach every card that shows one, and two copies of the same switch is how
-// that stops being true. The id is a StringID, spelled int so this header
-// does not have to pull in the whole string table.
-int      filamanStatusStrId(int status_id);
-uint32_t filamanStatusColor(int status_id);
-
 // Two column info row: a muted label on the left, the value on the right.
 // Used by the WiFi status screen and by the summary on the WiFi connecting
 // screen, so both stay in step. Returns the value label so the caller can

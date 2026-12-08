@@ -11,17 +11,12 @@
 #include "app/app_state.h"
 #include "app/perf_monitor.h"
 #include "app/tag_scan_internal.h"
-#include "bambu/bambu_scan.h"
-#include "creality/creality_scan.h"
 #include "hardware/i2c_scan.h"
 #include "hardware/nfc.h"
 #include "hardware/pins.h"
 #include "hardware/sd_logger.h"
 #include "hardware/sound.h"
-#include "openprinttag/opt_sim.h"
-#include "openprinttag/opt_tag.h"
 #include "services/breadcrumb.h"
-#include "services/nfc_measure.h"
 #include "services/nfc_reset.h"
 #include "services/user_options.h"
 #include "ui/header_status.h"
@@ -208,10 +203,6 @@ static void tagScanNoTag() {
   // the read and the spool was declared removed while it sat on the pad.
   // Wake it before counting the miss; at most every 400 ms, so a spool
   // that really left costs a few wake attempts and not more.
-  static unsigned long last_presence_recover_ms = 0;
-  static char recover_uid[24] = "";
-  static int recover_count = 0;
-  bool recovered = false;
   // Held by the weight: nothing to count while the pad still carries
   // what it carried when the tag was last read.
   bool held = false;
@@ -229,36 +220,9 @@ static void tagScanNoTag() {
   // tag sits off-centre on the flange, and a spool turned so the tag is
   // out of the reader's reach (13.10.2026) does not come back from any
   // wake. Beyond that the usual grace period decides.
-  // Lifted, not lost: the weight fell well below what the pad carried
-  // at the last read. No wakes then, so the removal comes at once.
-  const bool lifted = g_scale_fitted && weight_at_last_read >= LOC_WEIGHT_MIN_G &&
-                      scale_weight_g < weight_at_last_read - LOC_WEIGHT_TOLERANCE_G;
-  if (!held && !lifted && tag_present && (creality_decoded || blank_mifare) && last_uid_len == 4 &&
-      millis() - last_tag_seen_ms < NFC_CFS_RECOVER_WINDOW_MS &&
-      millis() - last_presence_recover_ms >= NFC_CFS_RECOVER_EVERY_MS) {
-    last_presence_recover_ms = millis();
-    const int w = crealityRecoverCard(g_tag.uid, g_tag.uid_str);
-    if (strcmp(recover_uid, g_tag.uid_str) != 0) {
-      snprintf(recover_uid, sizeof(recover_uid), "%s", g_tag.uid_str);
-      recover_count = 0;
-    }
-    if (w) {
-      recovered = true;
-      if (++recover_count <= NFC_CFS_RECOVER_LOG_FIRST ||
-          recover_count % NFC_CFS_RECOVER_LOG_EVERY == 0) {
-        logSDf("NFC: %s stopped answering, woken again (woke=%d, %d so far)",
-               g_tag.uid_str, w, recover_count);
-      }
-    }
-  }
   if (held) {
     nfc_fast_polls = 0;
     nfc_miss_streak = 0;
-  } else if (recovered) {
-    last_tag_seen_ms = millis();
-    nfc_fast_polls = 0;
-    nfc_miss_streak = 0;
-    nfc_absent_count = 0;
   } else if (tag_present) {
     // First close the gap with a few short-interval retries. Most NTAG
     // dropouts are a single missed read and come back on the next one.
@@ -280,14 +244,14 @@ static void tagScanNoTag() {
     // scan returned - which restarted the retry counter and looped
     // forever on a tag that would not authenticate.
     const unsigned long absent_limit =
-      (last_uid_len == 7 || last_uid_len == OPT_UID_BYTES) ? NFC_ABSENT_NTAG_MS : NFC_ABSENT_BAMBU_MS;
+      (last_uid_len == 7) ? NFC_ABSENT_NTAG_MS : NFC_ABSENT_BAMBU_MS;
     // Unless the scale already says the spool is gone: then the grace
     // period only holds the old spool on the screen, the touch slowed by
     // the fast re-polls, and the location question back by 2.5 s.
     const bool weight_gone = weightSaysSpoolGone() &&
                              nfc_fast_polls >= NFC_GONE_MIN_MISSES;
     if (!weight_gone && !retrying && millis() - first_miss_ms >= absent_limit &&
-        g_creality_tags && last_uid_len == 4 && padCarriesSpool()) {
+        last_uid_len == 4 && padCarriesSpool()) {
       // Silent tag, unchanged weight: the spool is still lying there.
       // Creality tags only, and only for a 4 byte tag: the weak CFS tags
       // on a side-mounted reader are what this is for, and with the
@@ -299,7 +263,6 @@ static void tagScanNoTag() {
              scale_weight_g, weight_at_last_read);
     } else if (weight_gone || (!retrying && millis() - first_miss_ms >= absent_limit)) {
       nfc_stat_removals++;
-      bambuScanReport();   // a Bambu tag that left before its reads settled
       Serial.printf("NFC: tag removed (gap %u ms, %d fast re-polls, %s)\n",
         (unsigned)(millis() - first_miss_ms), nfc_fast_polls,
         weight_gone ? "weight gone" : "grace period over");
@@ -362,10 +325,7 @@ void tagScanTick() {
   //  - ISO 15693 (PN7160 only): OpenPrintTag
   //  - anything else, or nothing: the no-tag branch
   // ============================================================
-  // A read-rate measurement (services/nfc_measure.h) has the reader to itself
-  // while it runs; the scan path picks up again when it is over.
-  const bool nfc_measuring = nfcMeasureTick();
-  if (nfc_ok && !nfc_measuring) {
+  if (nfc_ok) {
     // Fast re-poll only makes sense while a tag is believed to be on the
     // reader. With nothing on the scale the slow interval is the right one.
     const bool fast_mode = (tag_present && nfc_fast_polls > 0);
@@ -383,7 +343,6 @@ void tagScanTick() {
       uint8_t tech = NFC_TECH_A;
       bool found = nfcReadAnyTarget(uid, &uidLen, poll_timeout, &tech);
       // A simulated OpenPrintTag, only while one is armed over the web.
-      if (!found && optSimPoll(uid, &uidLen, &tech)) found = true;
       perfNfcPoll(found, (uint32_t)(millis() - poll_start_ms));
 
       nfc_stat_scans++;
@@ -409,7 +368,7 @@ void tagScanTick() {
             // tag put back after ten seconds was never tried with its key.
             // Creality tags only: with them off, the same tag back gets its
             // retries again and nothing else, as before.
-            new_placement = g_creality_tags;
+            new_placement = true;
           }
           tag_absent_since_ms = 0;
         }
@@ -437,8 +396,6 @@ void tagScanTick() {
         tagScanMifare(uid, uidLen);
       } else if (found && uidLen == 7) {
         tagScanNtag(uid);
-      } else if (found && tech == NFC_TECH_V && uidLen == OPT_UID_BYTES) {
-        tagScanIso15693(uid);
       } else {
         // Also a tag that answered but fits no branch (another UID length).
         tagScanNoTag();

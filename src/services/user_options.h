@@ -202,7 +202,6 @@ extern uint8_t g_tiger_write_weight;
 
 // A TagFormat - see services/tag_write.h. OpenSpool by default: it is the
 // record the filament managers read, where ACE only ever talks to the printer.
-extern uint8_t g_tagwrite_fmt;
 
 // Whether the scale may write to Spoolman's card_uids, the UID list SpoolLink
 // keeps for the Snapmaker U1. Only ever offered while card_uids is the
@@ -295,7 +294,6 @@ extern bool g_unk_ask;
 // Flashing, erasing and restarting stay behind the maintenance switch, which
 // is what keeps that trade acceptable. Only read in FilaMan and BamBuddy
 // mode, the two backends that embed the scale.
-extern bool g_embed_any;
 
 // Whether the scale offers the AMS bay picker after weighing a spool, for the
 // backends that can pin a spool to a bay. Off by default: the assignment also

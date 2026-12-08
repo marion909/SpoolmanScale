@@ -5,9 +5,27 @@
 #include <cstring>
 
 #include "services/setup_portal.h"
-#include "web/web_shell.h"
 // Last, as everywhere in web/: T() is a macro.
 #include "lang.h"
+
+// Text into HTML: the five characters that would end an attribute or a tag.
+static String htmlEsc(const char *s) {
+  String o;
+  const size_t n = s ? strlen(s) : 0;
+  o.reserve(n + 16);
+  for (const char *p = s ? s : ""; *p; p++) {
+    switch (*p) {
+      case '&':  o += "&amp;";  break;
+      case '<':  o += "&lt;";   break;
+      case '>':  o += "&gt;";   break;
+      case '"':  o += "&quot;"; break;
+      case '\'': o += "&#39;";  break;
+      default:   o += *p;
+    }
+  }
+  return o;
+}
+static String htmlEsc(const String &s) { return htmlEsc(s.c_str()); }
 
 #define PORTAL_SSID_MAX      32
 #define PORTAL_PASS_MIN      8

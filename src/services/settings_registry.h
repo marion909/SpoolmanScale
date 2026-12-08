@@ -33,16 +33,11 @@
 enum SettingScreen : uint8_t {
   OPEN_NONE = 0,
   OPEN_SP_EXTRA_FIELDS,
-  OPEN_FLM_FIELDS,
-  OPEN_AMS_ASSIGN,
-  OPEN_BB_DRIED,
   OPEN_TAG_COMP,
   // Spools & scale. OPEN_CAL_RESET asks before it resets, and
   // OPEN_SCALE_FITTED is a switch whose tap the screen carries out itself,
   // because it ends with the restart question.
-  OPEN_DRYING,
   OPEN_TAG_WRITE,
-  OPEN_TAG_READ,
   OPEN_LAST_USED,
   OPEN_BAG,
   OPEN_CALIBRATE,

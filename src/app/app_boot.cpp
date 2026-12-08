@@ -11,8 +11,6 @@
 #include "app/setup_flow.h"
 #include "hardware/display.h"
 #include "hardware/display_power.h"
-#include "hardware/climate_sensor.h"
-#include "services/climate_store.h"
 #include "hardware/fuel_gauge.h"
 #include "hardware/i2c_scan.h"
 #include "hardware/nfc.h"
@@ -23,7 +21,6 @@
 #include "hardware/scale.h"
 #include "hardware/sd_logger.h"
 #include "hardware/sound.h"
-#include "services/ams_source.h"
 #include "services/app_settings.h"
 #include "services/app_store.h"
 #include "services/backend.h"
@@ -209,7 +206,6 @@ void appSetup() {
   // so the line lands in the log, and well before the first backend_api call
   // in wifiConnect(). Logs only whether tokens are present, never their values.
   backendLoadSettings();
-  amsSourceLoadSettings();
   // The remembered networks, read beside the stored one; after initSD() as well.
   wifiKnownBoot();
   // The inventory the phone app pushed; mounted at boot so that the first
@@ -258,11 +254,6 @@ void appSetup() {
   } else {
     nfc_ok = beginPn532Reader();
   }
-  climateStoreBegin();
-  // After the reader: the PN7160 start scans the bus again, and an address
-  // probe between the serial number command and its answer would lose it.
-  // Sends that command; the loop collects the answer.
-  climateSensorPoll(true);
 
   // A device built without a load cell is not a device with a broken one. The
   // probe is skipped entirely rather than allowed to fail: scaleHardwareBegin()

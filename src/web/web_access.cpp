@@ -1,18 +1,17 @@
 #include "web/web_access.h"
+#include <mbedtls/base64.h>
 
 #include "services/ota_state.h"
 
 #include <Arduino.h>
 #include <WiFi.h>
 #include <string.h>
-#include "mbedtls/base64.h"
 
 #include "hardware/sd_logger.h"
 #include "services/backend.h"
 #include "services/device_name.h"
 #include "services/prefs_store.h"
 #include "services/wifi_manager.h"
-#include "web/web_shell.h"
 // Last on purpose: T() is a macro and ArduinoJson uses T as a template
 // parameter, so lang.h has to come after anything that pulls it in.
 #include "lang.h"
@@ -21,7 +20,6 @@
 // rather than a dead port. The two writing gates default OFF: everything
 // behind them either changes how the scale behaves or writes firmware, and
 // neither should become reachable just because the server is up.
-static void sendTinyPage(WebServer &srv, int code, const char *title, const String &body);
 
 static bool master_on      = true;
 static bool config_on      = false;
@@ -205,46 +203,6 @@ static bool passwordOk(WebServer &srv) {
   return strcmp(pw, s_pass) == 0;
 }
 
-// "Authorization: Device <token>", the same token the scale sends FilaMan on
-// every heartbeat. The scheme word is not checked, only the token: what
-// matters is that the caller holds it, and nothing but FilaMan does.
-static bool deviceTokenOk(WebServer &srv) {
-  const char *tok = filamanDeviceToken();
-  if (!tok[0] || !srv.hasHeader("Authorization")) return false;
-  String a = srv.header("Authorization");
-  a.trim();
-  const int sp = a.indexOf(' ');
-  if (sp < 0) return false;
-  String v = a.substring(sp + 1);
-  v.trim();
-  return v.equals(tok);
-}
-
-// Whether the request comes from the address the FilaMan host resolves to.
-// Resolved once per host string and kept; a failed resolution is retried on
-// the next request rather than cached, so a DNS hiccup at the first call
-// does not shut the protocol for the session.
-static bool fromBackendHost(WebServer &srv) {
-  static char      cached_for[64] = "";
-  static IPAddress cached_ip;
-  static bool      cached_ok = false;
-
-  char host[64];
-  strncpy(host, backendHost(), sizeof(host) - 1);
-  host[sizeof(host) - 1] = '\0';
-  char *colon = strchr(host, ':');
-  if (colon) *colon = '\0';
-  if (!host[0]) return false;
-
-  if (!cached_ok || strcmp(cached_for, host) != 0) {
-    cached_ok = cached_ip.fromString(host);
-    if (!cached_ok) cached_ok = (WiFi.hostByName(host, cached_ip) == 1);
-    strncpy(cached_for, host, sizeof(cached_for) - 1);
-    cached_for[sizeof(cached_for) - 1] = '\0';
-  }
-  return cached_ok && srv.client().remoteIP() == cached_ip;
-}
-
 // When a browser last asked for anything, answered or refused. FilaMan's
 // device protocol is a server, not a person, and does not count.
 static uint32_t s_last_browser_ms = 0;
@@ -266,12 +224,7 @@ static WebVerdict verdict(WebServer &srv, WebGate g) {
   // is back when it has not even rebooted yet.
   if (gh_flash_active && srv.uri() != "/api/ota/progress") return WEB_FLASHING;
 
-  if (g == GATE_ALWAYS) {
-    if (!backendIsFilaMan() || !filamanDeviceToken()[0]) return WEB_NO_PROTOCOL;
-    if (deviceTokenOk(srv)) return WEB_OK;
-    if (!srv.hasHeader("Origin") && fromBackendHost(srv)) return WEB_OK;
-    return WEB_BAD_TOKEN;
-  }
+  if (g == GATE_ALWAYS) return WEB_NO_PROTOCOL;
 
   if (!hostIsOurs(srv.hostHeader())) return WEB_BAD_HOST;
   if (srv.method() != HTTP_GET && srv.hasHeader("Origin") &&
@@ -298,7 +251,6 @@ static void logRefusal(WebServer &srv, const char *why) {
 }
 
 bool webRequire(WebServer &srv, WebGate g, const char *what) {
-  const bool api = srv.uri().startsWith("/api/");
   switch (verdict(srv, g)) {
     case WEB_OK:
       return true;
@@ -324,8 +276,7 @@ bool webRequire(WebServer &srv, WebGate g, const char *what) {
       // An /api/* caller is a script, not a reader. Handing it a kilobyte of
       // styled HTML it will never render only makes the failure harder to
       // see in a console.
-      if (api) srv.send(403, "text/plain", T(STR_W_OFF_BODY));
-      else     webSendDisabled(srv, what, T(STR_W_OFF_PATH));
+      srv.send(403, "text/plain", T(STR_W_OFF_BODY));
       return false;
     case WEB_NEED_AUTH:
       // The browser turns this into its own password prompt on a page, and
@@ -334,65 +285,8 @@ bool webRequire(WebServer &srv, WebGate g, const char *what) {
       // cancelled one - a page in the device's own style rather than a bare
       // sentence on white.
       srv.sendHeader("WWW-Authenticate", "Basic realm=\"SpoolmanScale\"");
-      if (api) {
-        srv.send(401, "text/plain; charset=utf-8", T(STR_W_AUTH_NEEDED));
-      } else {
-        String b = F("<p>");
-        b += T(STR_W_AUTH_NEEDED);
-        b += F("</p>");
-        sendTinyPage(srv, 401, T(STR_W_R_PASSWORD), b);
-      }
+      srv.send(401, "text/plain; charset=utf-8", T(STR_W_AUTH_NEEDED));
       return false;
   }
   return false;
-}
-
-// The one small page this file serves by itself, for the gate that is shut
-// and for the password prompt. It stands outside the shell, no tab strip and
-// no footer, but takes the palette the scale runs: /app.css and /app.js are
-// behind no gate and no password, so they load where this page is served.
-// The rules after them are this page's own and win over the shared ones.
-static void sendTinyPage(WebServer &srv, int code, const char *title, const String &body) {
-  String h;
-  h.reserve(2200);
-  h += webShellDocOpen();
-  h += F("<head><meta charset='utf-8'>"
-         "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-         "<link rel='icon' type='image/png' href='/favicon.png'>"
-         "<title>SpoolmanScale</title>");
-  h += webShellAssets();
-  h += F("<style>"
-         "body{justify-content:center;padding:32px 16px;text-align:center}"
-         ".card{padding:28px;max-width:460px}"
-         "h1{color:var(--warn);font-size:19px;margin-bottom:12px}"
-         "p{color:var(--ink-2);font-size:14px;line-height:1.6;margin-bottom:10px}"
-         ".path{font-family:var(--mono);color:var(--accent);"
-         "background:var(--surface-2);border:1px solid var(--line-soft);border-radius:8px;"
-         "padding:8px 12px;display:inline-block;margin:6px 0;font-size:13px}"
-         "a{color:var(--accent);text-decoration:none;font-size:14px}"
-         "a:hover{text-decoration:underline}"
-         "</style></head><body><div class='card'><h1>");
-  h += title;
-  h += F("</h1>");
-  h += body;
-  h += F("<p><a href='/'>&#8592; ");
-  h += T(STR_W_BACK_STATUS);
-  h += F("</a></p></div></body></html>");
-  srv.send(code, "text/html", h);
-}
-
-void webSendDisabled(WebServer &srv, const char *what, const char *menu) {
-  char title[80];
-  snprintf(title, sizeof(title), T(STR_W_OFF_TITLE), what ? what : "");
-  String b;
-  b += F("<p>");
-  b += T(STR_W_OFF_BODY);
-  b += F("</p><p>");
-  b += T(STR_W_OFF_WHERE);
-  b += F("</p><div class='path'>");
-  b += (menu && menu[0]) ? menu : T(STR_W_OFF_PATH);
-  b += F("</div><p>");
-  b += T(STR_W_OFF_RELOAD);
-  b += F("</p>");
-  sendTinyPage(srv, 403, title, b);
 }

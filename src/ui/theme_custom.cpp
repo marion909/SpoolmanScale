@@ -203,11 +203,9 @@ static UiThemeId resolveFor(UiThemeId chosen, bool follow, BackendMode mode, uin
   if (!follow) return chosen;
   const bool dark = chosen == uiThemeInFamily(chosen, true);
   switch (mode) {
-    case BACKEND_FILAMAN:  return dark ? UI_THEME_FILAMAN_DARK  : UI_THEME_FILAMAN_LIGHT;
     case BACKEND_SPOOLMAN:
       if (profile == BP_SPOOLY) return dark ? UI_THEME_SPOOLY_DARK : UI_THEME_SPOOLY_LIGHT;
       return dark ? UI_THEME_SPOOLMAN_DARK : UI_THEME_SPOOLMAN_LIGHT;
-    case BACKEND_BAMBUDDY: return dark ? UI_THEME_BAMBUDDY_DARK : UI_THEME_BAMBUDDY_LIGHT;
     default:               return dark ? UI_THEME_DARK          : UI_THEME_LIGHT;
   }
 }

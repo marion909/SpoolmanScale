@@ -10,7 +10,6 @@
 #include <ctime>
 
 #include "app_config.h"
-#include "bambu/bambu_tag.h"
 #include "hardware/sd_logger.h"
 #include "lang.h"
 
@@ -22,13 +21,10 @@
 // library's templates.
 bool spoolHasAnyTag(JsonObjectConst spool);
 
-#include "services/dried_migrate.h"
-#include "services/drying_sync.h"
 #include "services/location_state.h"
 #include "services/backend.h"
 #include "services/breadcrumb.h"
 #include "services/backend_api.h"
-#include "services/filaman_api.h"
 #include "services/http_progress.h"
 #include "services/recheck_pace.h"
 #include "services/server_reach.h"
@@ -37,7 +33,6 @@ bool spoolHasAnyTag(JsonObjectConst spool);
 #include "services/spool_tare.h"
 #include "services/spoolman_actions.h"
 #include "services/spoolman_api.h"
-#include "services/last_dried.h"
 #include "services/tag_field.h"
 #include "services/tag_probe_job.h"
 #include "services/backend_job.h"
@@ -347,74 +342,6 @@ void captureBindings(JsonObjectConst spool) {
   }
 }
 
-// The tail FilaMan's Bambu Lab plugin appends to a chip uid. It is what the
-// AMS reported, identical on all seven spools this was read from, and this
-// firmware only reproduces it - it does not get to define it.
-#define BAMBU_TAG_PAD  "00000100"
-
-// Keeps the plugin's two fields in step with what is on the reader right now.
-//
-// Two writes, each behind its own switch, each only ever into an empty field.
-// The data itself is the guard: a value that is already there means nothing is
-// sent, so this costs a couple of comparisons per scan and a request once in
-// the life of a spool.
-//
-// Only for a genuine Bambu tag. A four byte card that happens to be linked to
-// a spool has no business in a field called "Bambu RFID Tag", and it has no
-// tray uuid to put in external_id either.
-void filamanSyncBambuFields(int spool_id, JsonObjectConst extra,
-                            const char* tray_uuid) {
-  if (spool_id <= 0 || !tray_uuid || strlen(tray_uuid) != 32) return;
-
-  const char* base = backendBaseUrl();
-  const char* key  = filamanApiKey();
-  if (!base || !base[0] || !key || !key[0]) return;
-
-  if (g_flm_bambu_tags) {
-    // The chip uid, not the tray uuid: these two fields name one physical
-    // chip each. Only a four byte tag has one, which is eight characters
-    // normalised - the seven byte uid of an NTAG lives in the same variable.
-    char want[TAG_UID_CMP_MAX];
-    tagUidNormalize(g_tag.uid_str, want, sizeof(want));
-    if (strlen(want) == BAMBU_CHIP_UID_LEN) {
-      bool    present   = false;
-      uint8_t free_slot = 0;
-      for (uint8_t i = 0; i < 2 && !present; i++) {
-        const char* raw = extra[i == 0 ? "bambu_tag1" : "bambu_tag2"] | (const char*)nullptr;
-        if (!raw || !raw[0]) {
-          if (!free_slot) free_slot = i + 1;
-          continue;
-        }
-        char have[TAG_UID_CMP_MAX];
-        tagUidNormalize(raw, have, sizeof(have));
-        if (strncmp(have, want, BAMBU_CHIP_UID_LEN) == 0) present = true;
-      }
-
-      if (!present && free_slot) {
-        char value[BAMBU_TAG_FIELD_LEN + 1];
-        snprintf(value, sizeof(value), "%s%s", want, BAMBU_TAG_PAD);
-        const char* field = (free_slot == 1) ? "bambu_rfid_tag_1" : "bambu_rfid_tag_2";
-        int c = filamanPatchCustomField(base, key, spool_id, field, value);
-        logSDf("FilaMan: spool %d %s = %s, HTTP %d", spool_id, field, value, c);
-      } else if (!present) {
-        // Both slots hold somebody else. Neither is touched: they say which
-        // chips are stuck to that spool, and this scan disagrees with both.
-        logSDf("FilaMan: spool %d has both Bambu tag slots taken, %s not written",
-               spool_id, want);
-      }
-    }
-  }
-
-  // The plugin's duplicate check reads external_id and nothing else. Only
-  // written while empty - a spoolman:<id> from the importer stays.
-  if (g_flm_ext_id && !(extra["ext_set"] | false)) {
-    char ext[48];
-    snprintf(ext, sizeof(ext), "bambulab:%s", tray_uuid);
-    int c = filamanPatchExternalId(base, key, spool_id, ext);
-    logSDf("FilaMan: spool %d external_id = %s, HTTP %d", spool_id, ext, c);
-  }
-}
-
 // Reduces an ISO timestamp to the day it falls on, in local time.
 //
 // FilaMan answers in UTC with a trailing Z. Simply cutting after ten
@@ -452,10 +379,6 @@ void applyLastUsed(const char* native_iso, const char* weighed_iso, int spool_id
       strncpy(iso, weighed_iso, sizeof(iso) - 1);
       iso[sizeof(iso) - 1] = '\0';
     }
-  } else if (backendIsBamBuddy() && last_used_mode == 1) {
-    // Weighed mode with nothing to show beats showing a consumption date
-    // under a "last weighed" label.
-    iso[0] = '\0';
   }
 
   // In weighed mode the event log is the only correct source, and only a
@@ -464,20 +387,6 @@ void applyLastUsed(const char* native_iso, const char* weighed_iso, int spool_id
   // books a print into the log and leaves last_used_at null, so asking only
   // for weighings left the line empty on a spool that had been printed from
   // all month.
-  if (backendIsFilaMan() && (last_used_mode == 1 || !iso[0])) {
-    char found[40];
-    const bool ok = (last_used_mode == 1)
-      ? backendGetLastWeighedAt(cfg_spoolman_base, spool_id, found, sizeof(found))
-      : backendGetLastUsedAt(cfg_spoolman_base, spool_id, found, sizeof(found));
-    if (ok) {
-      strncpy(iso, found, sizeof(iso) - 1);
-      iso[sizeof(iso) - 1] = '\0';
-    } else if (last_used_mode == 1) {
-      // Showing a consumption date under a "last weighed" label would be
-      // wrong, so nothing is better than the native value here.
-      iso[0] = '\0';
-    }
-  }
 
   if (iso[0]) {
     char day[11];
@@ -672,18 +581,7 @@ void querySpoolmanById(int spool_id) {
   // The scale's own date or BamBuddy's next to it, whichever is later. The
   // stored value is a UTC instant; the day it belongs to is the local one,
   // exactly as for last_used above.
-  char dried[LAST_DRIED_ISO_MAX];
-  lastDriedNewest(spool["extra"], dried, sizeof(dried));
-  if (dried[0]) {
-    char day[11];
-    isoDayLocal(dried, day, sizeof(day));
-    char de_date[12];
-    isoToDe(day, de_date, sizeof(de_date));
-    strncpy(sm_last_dried, de_date, sizeof(sm_last_dried)-1);
-    sm_last_dried[sizeof(sm_last_dried)-1] = '\0';
-  } else {
-    strncpy(sm_last_dried, "-", sizeof(sm_last_dried)-1);
-  }
+  snprintf(sm_last_dried, sizeof(sm_last_dried), "-");
 
   captureBindings(spool);
 
@@ -703,10 +601,6 @@ void querySpoolmanById(int spool_id) {
   // After a link as after a scan: does the Bambu tag describe this spool?
   if (is_bambu_tag) tagSpoolLookupNote(spool, sm_id);
   else              tagSpoolLookupClear();
-  // After the verdict above: a tag that does not describe this spool must
-  // not hand it its drying advice.
-  dryingSyncNote(spool);
-  driedMigrateNote(spool);
 
   bool is_ntag = !is_bambu_tag;
   if (is_ntag) {
@@ -1171,8 +1065,6 @@ bool askUidIndex(const char* tray_uuid, bool searches_answered,
   bool unknown = false;
   if (!searches_answered) {
     logSD("uid index: not asked, a search did not answer");
-  } else if (backendIsFilaMan() && tagIsBambu(tray_uuid)) {
-    logSD("uid index: not asked, a Bambu tag on FilaMan is always scanned");
   } else {
     // Every identity spoolTagRank() compares with: the tray uuid, the chip
     // behind it, and what the reader reported. The same string three times

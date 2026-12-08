@@ -9,7 +9,6 @@
 #include "hardware/sd_logger.h"
 // Before lang.h: it pulls in ArduinoJson, whose template parameter T
 // collides with the T() macro.
-#include "services/ams_presence.h"
 #include "services/backend_api.h"
 #include "lang.h"
 #include "services/settings_registry.h"
@@ -54,22 +53,6 @@ void buildScaleSubScreen() {
 
   lv_obj_t *list = buildOptionList(scr_scale_sub);
   s_scale_list = list;
-
-  // First in the list. It is the row that gets used most on a device wired to
-  // a printer, and the only one here that is not a setting but a look at
-  // something live - which is why it is not in the table. The same two
-  // conditions as the header chip and the zone-4 button: a backend that can
-  // show an AMS, and a printer known to have one - without the second the row
-  // leads to an empty page.
-  if (backendHasAmsView() && amsPresenceHasAms()) {
-    char buf_t[32]; copyT(buf_t, sizeof(buf_t), STR_AMSV_BTN);
-    char buf_s[40]; copyT(buf_s, sizeof(buf_s), STR_AMSV_BTN_SUB);
-    lv_obj_t *btn = makeListBtn(list, LV_SYMBOL_LIST, buf_t, buf_s);
-    lv_obj_add_event_cb(btn, [](lv_event_t *e){
-      logSD("BTN: Scale-Sub -> AMS view");
-      show_ams_view_scale_pending = true;
-    }, LV_EVENT_CLICKED, NULL);
-  }
 
   // Everything else comes from the table, section Spools & scale
   // (services/settings_registry.cpp): the same rows in the same order as the

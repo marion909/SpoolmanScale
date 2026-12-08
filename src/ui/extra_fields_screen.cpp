@@ -142,15 +142,6 @@ static int fieldRowFor(const char* key) {
 void showExtraFieldsScreen(bool is_setup_flow, bool from_options) {
   (void)is_setup_flow;   // the setup no longer comes here
   extra_fields_from_options = from_options;
-  logSD("SHOW: ExtraFieldsScreen");
-  hideAllOverlays();
-  resetExtraFieldsScreenState();
-  buildExtraFieldsScreen(false);
-  lv_obj_clear_flag(scr_extra_fields, LV_OBJ_FLAG_HIDDEN);
-  // Check straight away instead of waiting to be asked: the rows have nothing
-  // to say until it has run, and "which fields are missing" is the only reason
-  // to be on this screen. Deferred, so the HTTP work happens in appLoop().
-  extra_fields_check_pending = true;
 }
 
 // One row: the house list row, its arrow label left for the field's state.

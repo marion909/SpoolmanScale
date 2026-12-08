@@ -6,7 +6,6 @@
 
 // Ahead of lang.h: bambuddy_api.h pulls in ArduinoJson, whose template
 // parameter T collides with the T() macro.
-#include "services/bambuddy_api.h"
 
 #include "app/app_state.h"
 #include "app/deferred_actions.h"
@@ -432,38 +431,6 @@ static void addAddressRow(lv_obj_t *scr) {
   });
 }
 
-// FilaMan needs two tokens because it has no per device permissions. Both
-// are entered in the browser, a 49 character key cannot be typed on a numpad
-// that only has digits, dot and colon. Left of the browser button: the
-// FilaMan only settings, which are expected to grow and therefore live behind
-// their own screen.
-static void addFilamanRows(lv_obj_t *scr) {
-  addCredentialCell(scr, BK_CRED_X1, { T(STR_BACKEND_APIKEY), filamanApiKey()[0] != '\0', nullptr });
-  addCredentialCell(scr, BK_CRED_X2, { T(STR_BACKEND_DEVICE_TOKEN), filamanDeviceToken()[0] != '\0', nullptr });
-  addOptionsButton(scr, BK_BTN_X1, BK_BTN_Y, [](lv_event_t *e) {
-    logSD("BTN: Backend -> FilaMan options");
-    show_filaman_options_pending = true;
-  });
-  addWebSetupButton(scr, BK_BTN_X2);
-}
-
-// One key instead of two, and an empty one is a valid state: an instance with
-// authentication switched off answers without it. Entered in the browser for
-// the same reason as FilaMan's, a 46 character key cannot be typed on a
-// numpad. Beside it: which database the answers actually come from - both are
-// "what this connection is", and it is the one thing about BamBuddy that can
-// change without the scale being touched. Product names, so not translated.
-static void addBambuddyRows(lv_obj_t *scr) {
-  const char *inventory = (bbInventoryMode() == BB_INV_SPOOLMAN) ? "Spoolman" : "BamBuddy";
-  addCredentialCell(scr, BK_CRED_X1, { T(STR_BACKEND_APIKEY), bambuddyApiKey()[0] != '\0', nullptr });
-  addCredentialCell(scr, BK_CRED_X2, { T(STR_BACKEND_INVENTORY), false, inventory });
-  addOptionsButton(scr, BK_BTN_X1, BK_BTN_Y, [](lv_event_t *e) {
-    logSD("BTN: Backend -> BamBuddy options");
-    show_bambuddy_options_pending = true;
-  });
-  addWebSetupButton(scr, BK_BTN_X2);
-}
-
 void buildBackendScreen() {
   logSD("BUILD: BackendScreen");
   applyPendingModeChange();
@@ -512,6 +479,4 @@ void buildBackendScreen() {
     });
   }
 
-  if (backendIsFilaMan())  addFilamanRows(scr_backend);
-  if (backendIsBamBuddy()) addBambuddyRows(scr_backend);
 }

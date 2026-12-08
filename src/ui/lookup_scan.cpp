@@ -44,17 +44,13 @@
 bool spoolHasAnyTag(JsonObjectConst spool);
 
 #include "app/backend_switch.h"
-#include "services/dried_migrate.h"
-#include "services/drying_sync.h"
 #include "services/backend.h"
 #include "services/backend_api.h"
 #include "services/backend_job.h"
 #include "services/breadcrumb.h"
-#include "services/filaman_api.h"
 #include "services/location_state.h"
 #include "services/spool_cache.h"
 #include "services/spoolman_actions.h"
-#include "services/last_dried.h"
 #include "services/tag_field.h"
 #include "services/user_options.h"
 #include "services/tag_uid.h"
@@ -537,7 +533,7 @@ LookupStep lookupResolveActive(const LookupCtx& c, JsonDocument& doc,
     if (notation_backend && sm_id > 0 && rank == TAG_RANK_FIELD) {
       static int s_migrate_failed_id = 0;    // do not hammer a read-only key
       String stored;
-      const char* key = backendIsFilaMan() ? "tag" : tagFieldKey();
+      const char* key = tagFieldKey();
       if (!extra[key].isNull()) {
         stored = extra[key].as<String>();
         stored.replace("\"", "");
@@ -548,7 +544,7 @@ LookupStep lookupResolveActive(const LookupCtx& c, JsonDocument& doc,
       if (stored.length() && want[0] && stored != want && sm_id != s_migrate_failed_id) {
         int mc = backendPatchSpoolTag(cfg_spoolman_base, sm_id, want, 4000);
         logSDf("%s: rewrote tag of spool %d to plain hex, HTTP %d",
-               backendIsFilaMan() ? "FilaMan" : "Spoolman", sm_id, mc);
+               "Spoolman", sm_id, mc);
         s_migrate_failed_id = backendWriteOk(mc) ? 0 : sm_id;
       }
     }
@@ -562,10 +558,6 @@ LookupStep lookupResolveActive(const LookupCtx& c, JsonDocument& doc,
     // Keyed off the flag the reader set, not off which path found the spool:
     // a failed tag search also lands here, and re-patching an already correct
     // rfid_uid on every scan would be a pointless write and a needless stall.
-    if (backendIsFilaMan() && sm_id > 0 && (spool["extra"]["tag_legacy"] | false)) {
-      int mc = backendPatchSpoolTag(cfg_spoolman_base, sm_id, tag_val.c_str(), 4000);
-      logSDf("FilaMan: migrated tag of spool %d to rfid_uid, HTTP %d", sm_id, mc);
-    }
 
     // The same idea, one field over: a spool found through the Bambu plugin's
     // own bookkeeping has nothing in rfid_uid, so ?search= cannot see it and
@@ -575,19 +567,7 @@ LookupStep lookupResolveActive(const LookupCtx& c, JsonDocument& doc,
     // Only from rank 2 or 3, which is what "found through the plugin" means.
     // A rank 1 match already has the field, and re-patching it on every scan
     // would be a pointless write and a needless stall.
-    if (backendIsFilaMan() && sm_id > 0 && rank > TAG_RANK_FIELD && tag_val.length() == 0) {
-      int mc = backendPatchSpoolTag(cfg_spoolman_base, sm_id, tray_uuid, 4000);
-      logSDf("FilaMan: spool %d found at rank %d, wrote rfid_uid, HTTP %d",
-             sm_id, rank, mc);
-      // Free a moment ago, as the link list sees it, and bound from here on.
-      // Comfort only: left out, the spool would be offered once more and the
-      // read on the tap would turn it down.
-      if (backendWriteOk(mc)) spoolCacheSetBound(sm_id, true);
-    }
 
-    if (backendIsFilaMan() && sm_id > 0) {
-      filamanSyncBambuFields(sm_id, extra, tray_uuid);
-    }
 
     captureBindings(spool);
 
@@ -633,18 +613,7 @@ LookupStep lookupResolveActive(const LookupCtx& c, JsonDocument& doc,
 
     // Spool status. Only FilaMan maps it, the others leave the key unset.
     sm_status_id = spool["status_id"] | 0;
-    char dried[LAST_DRIED_ISO_MAX];
-    lastDriedNewest(extra, dried, sizeof(dried));
-    if (dried[0]) {
-      char day[11];
-      isoDayLocal(dried, day, sizeof(day));
-      char de_date[12];
-      isoToDe(day, de_date, sizeof(de_date));
-      strncpy(sm_last_dried, de_date, sizeof(sm_last_dried)-1);
-      sm_last_dried[sizeof(sm_last_dried)-1] = '\0';
-    } else {
-      strncpy(sm_last_dried, "-", sizeof(sm_last_dried)-1);
-    }
+    snprintf(sm_last_dried, sizeof(sm_last_dried), "-");
 
     Serial.printf("Backend: ID=%d, %.1fg, dried: %s\n",
       sm_id, sm_remaining, sm_last_dried);
@@ -667,10 +636,6 @@ LookupStep lookupResolveActive(const LookupCtx& c, JsonDocument& doc,
     // fields, material, maker and temperature from the tag and the rest from
     // the server; the status line says when the two do not belong together.
     if (is_bambu_tag) tagSpoolLookupNote(spool, sm_id);
-    // After the verdict above: a tag that does not describe this spool must
-    // not hand it its drying advice.
-    dryingSyncNote(spool);
-    driedMigrateNote(spool);
 
     bool is_ntag = !is_bambu_tag;
     logSDf("Spool %d identified: %s %s, %.0fg of %.0fg", sm_id,

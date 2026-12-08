@@ -4,10 +4,8 @@
 #include <Arduino.h>
 #include <lvgl.h>
 
-#include "hardware/climate_sensor.h"
 #include "hardware/sd_logger.h"
 #include "lang.h"
-#include "services/climate_units.h"
 #include "services/prefs_store.h"
 #include "reboot_popup.h"
 #include "app/deferred_actions.h"
@@ -29,10 +27,6 @@ static lv_obj_t *scr_language = nullptr;
 // choice must not ride along with the next one.
 static int s_pick_lang = -1;   // 0 DE, 1 EN, 2 FR, -1 untouched
 static int s_pick_date = -1;   // a DateFormat, -1 untouched
-// The room temperature unit's two buttons, while the screen stands: a pick
-// repaints both rather than rebuilding the screen and losing its scroll.
-static lv_obj_t *s_unit_c = nullptr;
-static lv_obj_t *s_unit_f = nullptr;
 
 static void commitLanguageChoice() {
   if (s_pick_lang >= 0) prefsPutUChar("lang", (uint8_t)s_pick_lang);
@@ -72,54 +66,7 @@ static void dateFormatButton(lv_obj_t* parent, int x, DateFormat fmt, StringID c
   }, LV_EVENT_CLICKED, (void*)(intptr_t)fmt);
 }
 
-// The room temperature unit, below the time zone and only with a climate
-// sensor: the body then scrolls, as it is full to y = 254 without it.
-// Independent of the language (English is read in Celsius in most of the
-// world), and without a restart: the next draw takes it.
-#define UNIT_CAPTION_Y   270
-#define UNIT_BTN_Y       290
-#define UNIT_BTN_H        52
-#define UNIT_BTN_W       227
-#define UNIT_BTN_X_C       8
-#define UNIT_BTN_X_F     245
-#define UNIT_BOTTOM_PAD   12
 
-static void paintUnitButtons() {
-  const bool f = climateFahrenheit();
-  if (s_unit_c) uiSegmentLook(s_unit_c, f ? SEG_OFF : SEG_PICKED);
-  if (s_unit_f) uiSegmentLook(s_unit_f, f ? SEG_PICKED : SEG_OFF);
-}
-
-static lv_obj_t *unitButton(lv_obj_t *parent, int x, StringID caption, bool fahrenheit) {
-  lv_obj_t *btn = lv_btn_create(parent);
-  lv_obj_set_size(btn, UNIT_BTN_W, UNIT_BTN_H);
-  lv_obj_set_pos(btn, x, UNIT_BTN_Y);
-  lv_obj_set_style_radius(btn, 10, 0);
-  lv_obj_t *lbl = lv_label_create(btn);
-  lv_label_set_text(lbl, T(caption));
-  lv_obj_set_style_text_font(lbl, &lv_font_montserrat_ext_16, 0);
-  lv_obj_center(lbl);
-  lv_obj_add_event_cb(btn, [](lv_event_t *e){
-    climateSetFahrenheit(lv_event_get_user_data(e) != nullptr);
-    paintUnitButtons();
-    header_redraw_pending = true;   // the chip in the header
-  }, LV_EVENT_CLICKED, fahrenheit ? (void*)1 : nullptr);
-  return btn;
-}
-
-static void addClimateUnitRow(lv_obj_t *body) {
-  lv_obj_t *cap = lv_label_create(body);
-  lv_label_set_text(cap, T(STR_CLIMATE_UNIT_LABEL));
-  lv_obj_set_style_text_color(cap, lv_color_hex(UI_COL_INK_2), 0);
-  lv_obj_set_style_text_font(cap, &lv_font_montserrat_ext_14, 0);
-  lv_obj_set_pos(cap, 12, UNIT_CAPTION_Y);
-  s_unit_c = unitButton(body, UNIT_BTN_X_C, STR_UNIT_CELSIUS, false);
-  s_unit_f = unitButton(body, UNIT_BTN_X_F, STR_UNIT_FAHRENHEIT, true);
-  paintUnitButtons();
-  lv_obj_set_style_pad_bottom(body, UNIT_BOTTOM_PAD, 0);
-  lv_obj_add_flag(body, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_scroll_dir(body, LV_DIR_VER);
-}
 
 // Everything below the header, so back, title and close stay where they
 // are when the content scrolls. Positions inside are from its top.
@@ -151,7 +98,6 @@ void showLanguageScreen() {
   lv_obj_add_event_cb(scr, [](lv_event_t *e){
     if (scr_language != lv_event_get_target(e)) return;
     scr_language = nullptr;
-    s_unit_c = s_unit_f = nullptr;
   }, LV_EVENT_DELETE, NULL);
   lv_obj_set_size(scr, 480, 320);
   lv_obj_set_pos(scr, 0, 0);
@@ -324,5 +270,4 @@ void showLanguageScreen() {
     show_timezone_pending = true;
   }, LV_EVENT_CLICKED, NULL);
 
-  if (climateSensorPresent()) addClimateUnitRow(body);
 }

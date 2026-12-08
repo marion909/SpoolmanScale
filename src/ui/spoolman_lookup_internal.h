@@ -72,7 +72,6 @@ extern ShadowVerdict s_shadow;
 
 int   spoolTagRank(JsonObjectConst spool, const char* uid);
 void  captureBindings(JsonObjectConst spool);
-void  filamanSyncBambuFields(int spool_id, JsonObjectConst extra, const char* tray_uuid);
 void  applyLastUsed(const char* native_iso, const char* weighed_iso, int spool_id);
 float resolveTare(JsonVariantConst spool, uint8_t *source);
 float resolveInitial(JsonVariantConst spool);

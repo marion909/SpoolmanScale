@@ -5,8 +5,6 @@
 #include <lvgl.h>
 
 #include "app/app_state.h"
-#include "ui/bambuddy_options_screen.h"
-#include "ui/filaman_options_screen.h"
 #include "ui/last_used_screen.h"
 #include "ui/scale_menu.h"
 #include "ui/spoolman_options_screen.h"
@@ -64,6 +62,4 @@ void refreshOpenSettingsScreen() {
   }
   if (isOpen(scr_lastused))         rebuildInPlace(&scr_lastused, buildLastUsedScreen);
   if (isOpen(scr_spoolman_options)) rebuildInPlace(&scr_spoolman_options, buildSpoolmanOptionsScreen);
-  if (isOpen(scr_filaman_options))  rebuildInPlace(&scr_filaman_options, buildFilaManOptionsScreen);
-  if (isOpen(scr_bambuddy_options)) rebuildInPlace(&scr_bambuddy_options, buildBamBuddyOptionsScreen);
 }

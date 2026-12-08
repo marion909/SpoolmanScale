@@ -7,18 +7,14 @@
 // defines T() - ArduinoJson uses T as a template parameter and the macro turns
 // its headers into nonsense. Same ordering rule as everywhere else that needs
 // both.
-#include "services/bambuddy_api.h"
 
 #include "app/app_state.h"
 #include "app/deferred_actions.h"
 #include "hardware/scale_state.h"
 #include "hardware/sd_logger.h"
-#include "services/ams_assign.h"
 #include "services/auto_weight_state.h"
-#include "services/ams_source.h"
 #include "services/backend.h"
 #include "services/backend_profiles.h"
-#include "services/drying_config.h"
 #include "services/prefs_store.h"
 #include "services/tag_field.h"
 #include "services/user_options.h"
@@ -80,46 +76,12 @@ static const char* subExtraFields() {
   return buf;
 }
 
-// An older BamBuddy has no field for a drying date, so the scale needs
-// somewhere to put one. A newer one has its own (#2863) and the date goes
-// there whatever is set here, so none of the three can be picked then. The
-// Spoolman route only exists while BamBuddy is actually proxying to a
-// Spoolman server - past BamBuddy, into the same database.
-static bool bbDriedOptOk(uint8_t value) {
-  if (bbHasDriedField()) return false;
-  if (value != BB_DRIED_SPOOLMAN) return true;
-  return (bbInventoryMode() == BB_INV_SPOOLMAN) && bbSpoolmanUrl()[0];
-}
-
-// The bay picker on Spoolman needs somewhere to send the answer.
-static bool appliesSmAmsAsk() { return amsSourceConfigured() && !backendProfileIsOnline(); }
-
-static const uint16_t OPT_BB_DRIED[] = {
-  STR_BB_DRIED_OFF, STR_BB_DRIED_SPOOLMAN, STR_BB_DRIED_NOTE
-};
-
-// The row names where the date really goes: BamBuddy's own field when the
-// server has one, otherwise the route chosen here.
-static const char* bbDriedSub() {
-  if (bbHasDriedField()) return T(STR_BB_DRIED_NATIVE);
-  return T((StringID)OPT_BB_DRIED[g_bb_dried_target < BB_DRIED_COUNT ? g_bb_dried_target : BB_DRIED_NOTE]);
-}
-
-static const uint16_t OPT_AMS_MODE[] = {
-  STR_AMS_MODE_OFF, STR_AMS_MODE_ASK, STR_AMS_MODE_ALWAYS
-};
-
 // ---- Spools & scale ------------------------------------------------------
 
 // The load cell rows: bag, sending, tare, calibration and grams only mean
 // something with a load cell. The scale switch itself stays, it is where the
 // scale gets turned back on.
 static bool appliesScale() { return g_scale_fitted; }
-
-static const char* drySub() {
-  static const uint16_t MODE[] = { STR_DRY_MODE_OFF, STR_DRY_MODE_MATERIAL, STR_DRY_MODE_MANUAL };
-  return T((StringID)MODE[g_dry_mode < 3 ? g_dry_mode : 0]);
-}
 
 static const char* tagWriteSub() {
   static char buf[64];
@@ -129,17 +91,9 @@ static const char* tagWriteSub() {
 
 static bool tagWriteActive() { return g_tagwrite_mode != TAGWRITE_OFF; }
 
-static const char* tagReadSub() {
-  static char buf[64];
-  tagReadSummary(buf, sizeof(buf));
-  return buf;
-}
-
 // The subtitle names the two sources, and they differ per backend.
 static const char* lastUsedSub() {
-  return T(backendIsFilaMan()  ? STR_BTN_LASTUSED_MODE_SUB_FM
-         : backendIsBamBuddy() ? STR_BTN_LASTUSED_MODE_SUB_BB
-                               : STR_BTN_LASTUSED_MODE_SUB);
+  return T(STR_BTN_LASTUSED_MODE_SUB);
 }
 
 // 0 g is how a user says there is no bag.
@@ -214,21 +168,6 @@ const SettingDesc SETTINGS[] = {
     0, 0, nullptr,
     appliesCardUids, nullptr, nullptr, OPEN_NONE, nullptr, false },
 
-  // The bay picker after weighing, through the AMS source. Only once one is
-  // set up; same name and subtitle as BamBuddy's row, its own explanation,
-  // because a different server acts on the printer here.
-  { "sm_ams_ask", SET_BOOL, SC_SPOOLMAN, &g_sm_ams_pick_ask,
-    STR_BBAMS_ASK, STR_BBAMS_ASK_SUB, STR_SMAMS_ASK_INFO, LV_SYMBOL_SHUFFLE,
-    0, 0, nullptr,
-    appliesSmAmsAsk, nullptr, nullptr, OPEN_NONE, nullptr, false },
-
-  // The unit as the location, written with every assignment. Beside the
-  // picker's switch because it acts on the same answer.
-  { "sm_ams_loc", SET_BOOL, SC_SPOOLMAN, &g_sm_ams_loc,
-    STR_SMAMS_LOC, STR_SMAMS_LOC_SUB, STR_SMAMS_LOC_INFO, LV_SYMBOL_HOME,
-    1, 0, nullptr,
-    appliesSmAmsAsk, nullptr, nullptr, OPEN_NONE, nullptr, false },
-
   // The tag on the other flange. Beside the row above because both answer the
   // same question - more than one tag per spool - and SC_ALL because FilaMan
   // has a second slot of its own since 1.3.1. It therefore heads the list in
@@ -259,80 +198,6 @@ const SettingDesc SETTINGS[] = {
     0, 0, nullptr,
     appliesOwnFields, nullptr, nullptr, OPEN_NONE, nullptr, false },
 
-  // ---- FilaMan -----------------------------------------------------------
-
-  // Link without asking. The subtitle carries the condition, because the
-  // setting only ever acts when the spool was already on the scale.
-  { "flm_autolink", SET_BOOL, SC_FILAMAN, &g_flm_autolink,
-    STR_FLM_AUTOLINK, STR_FLM_AUTOLINK_SUB, STR_FLM_AUTOLINK_INFO, LV_SYMBOL_CHARGE,
-    0, 0, nullptr,
-    nullptr, nullptr, nullptr, OPEN_NONE, nullptr, false },
-
-  // Weigh without a tag. Under auto link because both decide what happens when
-  // a remote link arrives; this one covers the case where no tag exists.
-  { "flm_tagless", SET_BOOL, SC_FILAMAN, &g_flm_tagless,
-    STR_FLM_TAGLESS, STR_FLM_TAGLESS_SUB, STR_FLM_TAGLESS_INFO, LV_SYMBOL_DRIVE,
-    1, 0, nullptr,
-    nullptr, nullptr, nullptr, OPEN_NONE, nullptr, false },
-
-  // Write the tag on a remote trigger. Third in the row because all three
-  // answer the same question: what happens when a link arrives from the web.
-  { "flm_write", SET_BOOL, SC_FILAMAN, &g_flm_remote_write,
-    STR_FLM_REMOTE_WRITE, STR_FLM_REMOTE_WRITE_SUB, STR_FLM_REMOTE_WRITE_INFO,
-    LV_SYMBOL_EDIT,
-    1, 0, nullptr,
-    nullptr, nullptr, nullptr, OPEN_NONE, nullptr, false },
-
-  // Which fields the scale writes and what it leaves to the Bambu Lab plugin.
-  // Its own screen because the two switches in it need room for what they cost.
-  { "flm_fields", SET_SUBMENU, SC_FILAMAN, nullptr,
-    STR_FLM_FIELDS, STR_FLM_FIELDS_SUB, STR_FLM_FIELDS_INFO, LV_SYMBOL_GPS,
-    0, 0, nullptr,
-    nullptr, nullptr, nullptr, OPEN_FLM_FIELDS, nullptr, false },
-
-  // Auto AMS assignment. A mode, not a switch, and its screen also carries the
-  // window length and the timeout behaviour - so the row leads there rather
-  // than cycling the value. It still reads as active while a mode is set,
-  // which is what active_if_set is for.
-  //
-  // The mode name goes in the subtitle, never in the arrow: a whole word there
-  // runs through the help circle - "Nachfragen" is 85 px and the gap is 42.
-  // Listing opt_str is what lets settingSubtitle() build "Auto assign - Ask"
-  // without a function that reaches into the screens for the name.
-  { "ams_mode", SET_SUBMENU, SC_FILAMAN, &g_ams_mode,
-    STR_AMS_TITLE, STR_AMS_SUB, STR_AMS_INFO, LV_SYMBOL_LOOP,
-    AMS_OFF, AMS_MODE_COUNT, OPT_AMS_MODE,
-    nullptr, nullptr, nullptr, OPEN_AMS_ASSIGN, nullptr, true },
-
-  // ---- BamBuddy ----------------------------------------------------------
-
-  // Where the drying date goes. A real three way choice, so the web can render
-  // it as one - the device keeps its own screen, which shows why the Spoolman
-  // route is unavailable rather than just hiding it.
-  { "bb_dried", SET_ENUM, SC_BAMBUDDY, &g_bb_dried_target,
-    STR_BB_DRIED_TITLE, 0, STR_BB_DRIED_INFO, LV_SYMBOL_TINT,
-    BB_DRIED_NOTE, BB_DRIED_COUNT, OPT_BB_DRIED,
-    nullptr, bbDriedSub, nullptr, OPEN_BB_DRIED, bbDriedOptOk, false },
-
-  // The bay picker after weighing. A plain switch: BamBuddy knows only "ask"
-  // and "off" here, because without a time window there is no third thing an
-  // "always" could mean.
-  { "bb_ams_ask", SET_BOOL, SC_BAMBUDDY, &g_ams_pick_ask,
-    STR_BBAMS_ASK, STR_BBAMS_ASK_SUB, STR_BBAMS_ASK_INFO, LV_SYMBOL_SHUFFLE,
-    0, 0, nullptr,
-    nullptr, nullptr, nullptr, OPEN_NONE, nullptr, false },
-
-  // ---- FilaMan and BamBuddy ----------------------------------------------
-
-  // Who may show the web interface in a frame (issue #78). Last, because it
-  // is about the backend's page rather than about a spool. Both backends
-  // that embed the scale, so web_server.cpp reads it only in those modes.
-  // The help text carries the warning; see g_embed_any for the trade.
-  { "embed_any", SET_BOOL, SC_FILAMAN | SC_BAMBUDDY, &g_embed_any,
-    STR_EMBED_ANY, STR_EMBED_ANY_SUB, STR_EMBED_ANY_INFO, LV_SYMBOL_EYE_OPEN,
-    0, 0, nullptr,
-    nullptr, nullptr, nullptr, OPEN_NONE, nullptr, false, true },
-
   // ---- Spools & scale ----------------------------------------------------
   //
   // The screen of that name, in its order, and the section of the same name in
@@ -340,13 +205,6 @@ const SettingDesc SETTINGS[] = {
   // keeps its main value under and the store stays null: that screen loads
   // and writes it, the table only places the row. The first five switches
   // load from here, with the defaults loadPrefs() used to spell out.
-
-  // The browser has a tab of its own for drying, so this row is the device's.
-  { "dry_mode", SET_SUBMENU, SC_ALL, nullptr,
-    STR_BTN_DRYING_REMINDER, 0, 0, LV_SYMBOL_WARNING,
-    0, 0, nullptr,
-    nullptr, drySub, nullptr, OPEN_DRYING, nullptr, false,
-    false, SEC_SCALE, SIDES_DEVICE },
 
   { "auto_loc_popup", SET_BOOL, SC_ALL, &g_auto_loc_popup,
     STR_BTN_AUTO_LOC_POPUP, 0, 0, LV_SYMBOL_GPS,
@@ -361,13 +219,6 @@ const SettingDesc SETTINGS[] = {
     0, 0, nullptr,
     nullptr, tagWriteSub, nullptr, OPEN_TAG_WRITE, nullptr, false,
     false, SEC_SCALE, SIDES_BOTH, tagWriteActive },
-
-  // Two families behind one row, so the id is the row's and no key.
-  { "tag_read", SET_SUBMENU, SC_ALL, nullptr,
-    STR_TAGS_READ_TITLE, 0, 0, LV_SYMBOL_DOWNLOAD,
-    0, 0, nullptr,
-    nullptr, tagReadSub, nullptr, OPEN_TAG_READ, nullptr, false,
-    false, SEC_SCALE },
 
   { "lu_mode", SET_SUBMENU, SC_ALL, nullptr,
     STR_BTN_LASTUSED_MODE, 0, 0, LV_SYMBOL_SAVE,
@@ -477,9 +328,7 @@ const SettingDesc* settingById(const char *id) {
 }
 
 bool settingVisible(const SettingDesc &s) {
-  uint8_t here = backendIsFilaMan()  ? SC_FILAMAN
-               : backendIsBamBuddy() ? SC_BAMBUDDY
-                                     : SC_SPOOLMAN;
+  uint8_t here = SC_SPOOLMAN;
   if (!(s.scope & here)) return false;
   if (s.applies && !s.applies()) return false;
   return true;

@@ -43,8 +43,10 @@ BackendMode backendMode();
 // Which backend, and on Spoolman's mode which profile (backend_profiles.h).
 // Persists, and reads the address and the access of what is now active.
 void        backendSetSelection(BackendMode mode, uint8_t profile);
-bool        backendIsFilaMan();
-bool        backendIsBamBuddy();
+// The App Edition has no FilaMan or BamBuddy: always false, kept so the
+// shared code reads as before and the compiler drops those branches.
+inline bool backendIsFilaMan()  { return false; }
+inline bool backendIsBamBuddy() { return false; }
 
 // Base URL of the active backend, always without a trailing slash.
 // In Spoolman mode this is cfg_spoolman_base, so existing behaviour
@@ -69,17 +71,6 @@ size_t backendCleanHost(const char* in, char* out, size_t out_size);
 // Base URL out of a stored address: "https://..." as it is, anything else
 // with "http://" in front.
 void backendComposeBase(char* out, size_t n, const char* host);
-
-// FilaMan credentials. Empty strings when unset.
-const char* filamanApiKey();
-const char* filamanDeviceToken();
-void        filamanSetApiKey(const char* key);          // persists
-void        filamanSetDeviceToken(const char* token);   // persists
-
-// BamBuddy credential. Empty string when unset, which is a valid state:
-// an instance with authentication disabled needs no key at all.
-const char* bambuddyApiKey();
-void        bambuddySetApiKey(const char* key);         // persists
 
 // Access to a Spoolman server. Spoolman itself has none ("no authentication by
 // design"), so this is for Spoolman behind a proxy with a password, and for a

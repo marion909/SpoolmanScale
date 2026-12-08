@@ -7,10 +7,6 @@
 
 #include "hardware/sd_logger.h"
 #include "lang.h"
-#include "services/drying_climate.h"
-#include "services/drying_climate_rules.h"
-#include "services/drying_config.h"
-#include "services/drying_material_rules.h"
 #include "theme.h"
 
 static int dryingAlertLevel(const char* last_dried_local, const char* material);
@@ -158,33 +154,5 @@ uint32_t driedAlertColor(const char* de_date, const char* material) {
 // ============================================================
 //  HELPER: Ampel-Level fuer last_dried (0=gruen,1=gelb,2=rot,-1=kein Datum)
 // ============================================================
-static int dryingAlertLevel(const char* last_dried_local, const char* material) {
-  if (g_dry_mode == DRY_MODE_OFF) return -1;
-  if (!material) material = "";
-  if (!last_dried_local || strlen(last_dried_local) < 8 || strcmp(last_dried_local, "-") == 0)
-    return -1;
-  int days = daysSince(last_dried_local);
-  if (sd_verbose) logSDf("[verbose] dryingAlertLevel: date=%s days=%d mode=%d mat=%s", last_dried_local, days, g_dry_mode, material);
-  if (days < 0) return -1;
-  int yellow_thresh = g_dry_man_yellow;
-  int red_thresh    = g_dry_man_red;
-  bool sealed = false;
-  if (g_dry_mode == DRY_MODE_MATERIAL) {
-    const int mat_idx = dryMaterialIndex(material, DRY_MAT_NAMES, DRY_MAT_COUNT);
-    if (mat_idx >= 0) {
-      sealed = g_dry_mat_sealed[mat_idx];
-      float mult = sealed ? g_dry_mult_sealed : 1.0f;
-      yellow_thresh = (int)(g_dry_mat_yellow[mat_idx] * mult);
-      red_thresh    = (int)(g_dry_mat_red[mat_idx]    * mult);
-    } else {
-      // Unbekanntes Material im Material-Mode -> kein Signal
-      if (sd_verbose) logSDf("[verbose] dryingAlertLevel: material '%s' not in list -> no alert", material);
-      return -1;
-    }
-  }
-  // Humid days count more, dry ones less, for spools in the room air.
-  if (dryClimateApplies(g_dry_climate, g_dry_mode, sealed)) days = dryingClimateDays(days);
-  if (days >= red_thresh)    return 2;
-  if (days >= yellow_thresh) return 1;
-  return 0;
-}
+// No drying reminder in this edition: never an alert.
+static int dryingAlertLevel(const char*, const char*) { return -1; }

@@ -118,7 +118,7 @@ static bool oneKeyOnly() { return backendIsBamBuddy() || backendProfileIsOnline(
 static bool shownKeyPresent() {
   if (s_key_profile < BP_COUNT) return backendProfileHasSecret(s_key_profile);
   if (backendProfileIsOnline()) return spoolmanAuthActive();
-  return backendIsBamBuddy() ? bambuddyApiKey()[0] != '\0' : filamanApiKey()[0] != '\0';
+  return false;
 }
 
 // Everything except the firmware upload uses the neutral title and skips the
@@ -262,7 +262,7 @@ void refreshWebCredentialRows() {
   // stays untouched there.
   const bool bb = oneKeyOnly();
   bool key_now   = shownKeyPresent();
-  bool token_now = bb ? false : (filamanDeviceToken()[0] != '\0');
+  bool token_now = false;
 
   if (key_now != s_key_shown) {
     s_key_shown = key_now;
@@ -533,7 +533,7 @@ static void webBuildKeySteps(lv_obj_t *scr) {
 static void webBuildCredentials(lv_obj_t *scr) {
   const bool bb = oneKeyOnly();
   s_key_shown   = shownKeyPresent();
-  s_token_shown = !bb && (filamanDeviceToken()[0] != '\0');
+  s_token_shown = false;
   s_lbl_token_val = nullptr;
 
   lv_obj_t *box = webRowBox(scr, WEB_CARD_X, bb ? WEB_CARD_W : WEB_HALF_W);
@@ -603,7 +603,6 @@ static void webBuildHeader(lv_obj_t *scr, const char *title) {
     switch (s_web_ctx) {
       case WEB_CTX_BACKEND: show_backend_pending         = true; break;
       case WEB_CTX_ADDRESS: show_spoolman_pending        = true; break;
-      case WEB_CTX_DRYING:  show_drying_reminder_pending  = true; break;
       default:              show_ota_pending              = true; break;
     }
   };

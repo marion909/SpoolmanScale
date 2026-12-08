@@ -16,7 +16,6 @@
 #include "services/backend_api.h"
 #include "services/backend_http.h"
 #include "services/server_refusal.h"
-#include "services/bambuddy_api.h"
 #include "header_status.h"
 #include "services/device_name.h"
 #include "services/wifi_manager.h"
@@ -160,28 +159,6 @@ static void runAddressTest() {
   // with 401 or 403 while the key is missing or wrong. The server is there,
   // and during the setup the key is only entered in the next step, so this
   // leads on to that step instead of ending here.
-  if (!sm_reachable && backendIsBamBuddy() && (hcode == 401 || hcode == 403)) {
-    const bool has_key = bambuddyApiKey()[0] != '\0';
-    char buf[64];
-    if (has_key) {
-      snprintf(buf, sizeof(buf), "%s (HTTP %d)", T(STR_BB_KEY_REJECTED), hcode);
-    } else {
-      // The version endpoint is public, so it still names the server.
-      char ver[32] = "?";
-      backendGetVersion(cfg_spoolman_base, ver, sizeof(ver), 3000);
-      snprintf(buf, sizeof(buf), "v%s | %s", ver, T(STR_BB_KEY_MISSING));
-    }
-    showTestResult(has_key ? SP_TONE_BAD : SP_TONE_WARN, STR_SP_REACHED, buf);
-    setMainContinues(true);
-    setupNoteKeyRequired(true);
-    setupNoteServerLater(false);
-    logSDf("Spoolman IP test: BamBuddy reachable, API key %s (HTTP %d)",
-           has_key ? "rejected" : "missing", hcode);
-    Serial.printf("Spoolman IP test: BamBuddy reachable, API key %s (HTTP %d)\n",
-                  has_key ? "rejected" : "missing", hcode);
-    updateHeaderStatus();
-    return;
-  }
 
   // Spoolman behind a proxy with a password, or a server that speaks its API
   // with a key, answers the same way BamBuddy does above: there, but not open.
@@ -241,11 +218,6 @@ static void runAddressTest() {
   // the other backends, where there is nothing to choose between.
   char result_buf[96];
   size_t n = (size_t)snprintf(result_buf, sizeof(result_buf), "v%s", sm_ver);
-  if (backendIsBamBuddy() && n < sizeof(result_buf)) {
-    char inv_name[24];
-    copyT(inv_name, sizeof(inv_name), bbInventoryMode() == BB_INV_SPOOLMAN ? STR_BB_INV_SPOOLMAN : STR_BB_INV_OWN);
-    n += (size_t)snprintf(result_buf + n, sizeof(result_buf) - n, " | %s", inv_name);
-  }
   if (spool_count >= 0 && n < sizeof(result_buf)) {
     char cnt[32];
     snprintf(cnt, sizeof(cnt), T(STR_SPOOLS_COUNT), spool_count);

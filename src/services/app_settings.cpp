@@ -5,12 +5,10 @@
 #include <cmath>
 #include <cstring>
 
-#include "ams_assign.h"
 #include "app_config.h"
 #include "backend.h"
 #include "cal_factor_rules.h"
 #include "auto_weight_state.h"
-#include "drying_config.h"
 #include "lang.h"
 #include "list_limits.h"
 #include "device_name.h"
@@ -18,7 +16,6 @@
 #include "prefs_store.h"
 #include "settings_registry.h"
 #include "tag_field.h"
-#include "tag_read_mode.h"
 #include "tag_write.h"
 #include "time_service.h"
 #include "user_options.h"
@@ -103,8 +100,6 @@ void loadPrefs() {
   last_used_mode = prefsGetUChar("lu_mode", 0);
   g_wake_on_load = prefsGetBool("wake_load", true);
   g_bat_percent = prefsGetBool("bat_pct", true);
-  // Creality and Snapmaker: automatic, on or off, see tag_read_mode.h.
-  tagReadModeLoad();
   g_ip_bar_mode = prefsGetUChar("ip_bar_mode", IP_BAR_OFF);
   // 0xFF as the default rather than TAG_FIELD_TAG, so "never chosen" can be
   // told apart from "chose extra.tag". The two behave the same until a server
@@ -136,10 +131,6 @@ void loadPrefs() {
   // otherwise read the absent new key as "off" and keep it that way.
   tagCompanionMigrate();
 
-  g_flm_bambu_tags = prefsGetBool("flm_btags", false);
-  g_flm_ext_id     = prefsGetBool("flm_extid", true);
-  g_ams_timer_yes = prefsGetBool("ams_tmr_yes", true);
-  g_ams_window_s  = (int)prefsGetInt("ams_window", AMS_WINDOW_DEFAULT_S);
   soundLoadPrefs();
   // Three states now, where this used to be a yes/no switch. Nobody loses their
   // setting: an installation that had the question turned on comes back as
@@ -152,35 +143,9 @@ void loadPrefs() {
   // Short key: NVS takes 15 characters and "tagmismatch_ask" is exactly at the
   // limit, which is no place to be.
   g_tagmismatch_ask = prefsGetBool("tagmism_ask", false);
-  g_opt_write_weight = prefsGetBool("opt_wr_weight", false);
-  g_tiger_write_weight = prefsGetUChar("tt_wr_weight", TIGER_WEIGHT_OWN);
-  if (g_tiger_write_weight > TIGER_WEIGHT_ALL) g_tiger_write_weight = TIGER_WEIGHT_OWN;
-  // Clamped rather than trusted: the value is persisted, and a firmware that
-  // once knew a fourth format would otherwise leave one behind that this build
-  // cannot write. TAG_FMT_ERASE is deliberately not offered here - erasing is
-  // an answer to an unlink, not to a link.
-  g_tagwrite_fmt   = prefsGetUChar("tagwrite_fmt", TAG_FMT_OPENSPOOL);
-  if (g_tagwrite_fmt != TAG_FMT_ACE && g_tagwrite_fmt != TAG_FMT_TIGERTAG &&
-      !TAG_FMT_IS_NDEF(g_tagwrite_fmt))
-    g_tagwrite_fmt = TAG_FMT_OPENSPOOL;
   gh_prerelease = prefsGetBool("gh_prerelease", false);
   g_upd_autocheck = prefsGetBool("upd_check", true);
   g_upd_last_epoch = prefsGetUInt("upd_last", 0);
-
-  g_dry_mode = prefsGetUChar("dry_mode", 0);
-  g_dry_man_yellow = (int)prefsGetInt("dry_man_y", 30);
-  g_dry_man_red = (int)prefsGetInt("dry_man_r", 90);
-  g_dry_mult_sealed = prefsGetFloat("dry_mult_s", 2.0f);
-  g_dry_climate = prefsGetBool(DRY_CLIMATE_KEY, false);
-  char key[16];
-  for (int i = 0; i < DRY_MAT_COUNT; i++) {
-    snprintf(key, sizeof(key), "dry_y_%s", DRY_MAT_NAMES[i]);
-    g_dry_mat_yellow[i] = (int)prefsGetInt(key, DRY_MAT_DEF_YELLOW[i]);
-    snprintf(key, sizeof(key), "dry_r_%s", DRY_MAT_NAMES[i]);
-    g_dry_mat_red[i] = (int)prefsGetInt(key, DRY_MAT_DEF_RED[i]);
-    snprintf(key, sizeof(key), "dry_s_%s", DRY_MAT_NAMES[i]);
-    g_dry_mat_sealed[i] = prefsGetBool(key, false);
-  }
 
   Serial.printf("Prefs: SSID=%s Spoolman=%s\n", cfg_wifi_ssid, cfg_spoolman_base);
   Serial.printf("Scale: cal_factor=%.4f  zero_offset=%d  bag_weight=%.1fg\n",

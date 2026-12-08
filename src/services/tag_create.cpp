@@ -6,13 +6,8 @@
 #include <strings.h>
 
 #include "../app/app_state.h"
-#include "../bambu/material_match.h"
-#include "tag_create_bambu.h"
-#include "tag_create_creality.h"
 #include "tag_create_ntag.h"
-#include "tag_create_opt.h"
-#include "tag_create_snapmaker.h"
-#include "tag_create_tigertag.h"
+#include "../bambu/material_match.h"
 
 
 void tagFilamentPlanClear(TagFilamentPlan* plan) {
@@ -46,13 +41,6 @@ int tagCreateTare(const TagCreateInput& in, const TagFilamentPlan& plan,
 // own (tag_create_bambu.cpp is the pattern) and a line here.
 typedef bool (*TagCreateBuilder)(TagCreateInput* out);
 static const TagCreateBuilder TAG_CREATE_BUILDERS[] = {
-  tagCreateInputFromBambu,
-  tagCreateInputFromCreality,
-  tagCreateInputFromOpenPrintTag,
-  tagCreateInputFromSnapmaker,
-  // Before the NTAG records: those take ACE and OpenSpool only, but the
-  // order says which reads a TigerTag.
-  tagCreateInputFromTigerTag,
   tagCreateInputFromNtag,
 };
 

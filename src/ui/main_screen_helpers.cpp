@@ -4,8 +4,6 @@
 #include <lvgl.h>
 #include <stdio.h>
 #include <string.h>
-#include "services/ams_assign.h"
-#include "services/ams_presence.h"
 #include "services/backend.h"
 #include "services/user_options.h"
 #include "app_config.h"
@@ -211,7 +209,7 @@ void updateLinkButton() {
   }
   if (empty) {
     lv_obj_add_flag(slot1,             LV_OBJ_FLAG_HIDDEN);
-    lv_obj_clear_flag(btn_dried,       LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(btn_dried,         LV_OBJ_FLAG_HIDDEN);   // no drying date in the App Edition
     lv_obj_add_flag(btn_link,          LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(btn_copy,          LV_OBJ_FLAG_HIDDEN);
     return;
@@ -256,7 +254,7 @@ void updateLinkButton() {
     lv_obj_clear_flag(btn_copy,        LV_OBJ_FLAG_HIDDEN);
   } else {
     lv_obj_clear_flag(slot1,           LV_OBJ_FLAG_HIDDEN);
-    lv_obj_clear_flag(btn_dried,       LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(btn_dried,         LV_OBJ_FLAG_HIDDEN);   // no drying date in the App Edition
     lv_obj_add_flag(btn_link,          LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(btn_copy,          LV_OBJ_FLAG_HIDDEN);
   }
@@ -271,7 +269,7 @@ void updateAmsAffordance() {
   // on a slow timer and cached in ams_presence. Without the second half the
   // chip appears on every FilaMan and BamBuddy setup, including printers
   // with no AMS on them, and leads to an empty page.
-  const bool has_ams = backendHasAmsView() && amsPresenceHasAms();
+  const bool has_ams = false;
 
   // The header chip first, and in both modes - it is the only way in on a
   // device that has a load cell. Before layoutHeaderChips() runs, which is
@@ -310,53 +308,6 @@ void updateAmsAffordance() {
 }
 
 
-bool amsMainCanAssign() {
-  if (g_scale_fitted || !btn_ams_main) return false;
-  if (!sm_found || sm_archived || sm_id <= 0) return false;
-  // BamBuddy assigns a bay directly, nothing else is needed.
-  if (backendCanAssignAmsSlot()) return true;
-  // FilaMan only opens a window through a weight report, and without a load
-  // cell the stored weight is the report. It goes out gross, remaining plus
-  // the empty spool, and FilaMan takes the empty spool off again - without
-  // that weight the spool would be booked lighter than it is. A spool never
-  // weighed arrives as 0 g remaining (FilaMan has null), and the report would
-  // book it as 0 g, which FilaMan also takes for empty.
-  return backendIsFilaMan() && filamanDeviceToken()[0] != '\0' &&
-         sm_spool_weight > 0.0f && sm_remaining > 0.0f;
-}
+bool amsMainCanAssign() { return false; }
 
-void updateAmsMainButton() {
-  if (!lbl_ams_main || !bar_ams_main_fill) return;
-
-  // What was last drawn, so a pass without a change touches nothing. Tied to
-  // the label it was drawn on: a rebuilt main screen starts from scratch.
-  static lv_obj_t  *s_drawn_on = nullptr;
-  static int        s_shown    = -2;     // -1 view, 0 assign, >0 seconds left
-  static lv_coord_t s_fill_w   = -1;
-  if (s_drawn_on != lbl_ams_main) {
-    s_drawn_on = lbl_ams_main;
-    s_shown    = -2;
-    s_fill_w   = -1;
-  }
-
-  const unsigned long rem_ms = amsWindowRemainingMs();
-  const int state = rem_ms > 0 ? (int)((rem_ms + 999) / 1000)
-                               : (amsMainCanAssign() ? 0 : -1);
-  if (state != s_shown) {
-    s_shown = state;
-    if (state > 0) {
-      char buf[48];
-      snprintf(buf, sizeof(buf), "%s  %d s", T(STR_AMS_MAIN_ASSIGN), state);
-      lv_label_set_text(lbl_ams_main, buf);
-      lv_obj_set_style_text_color(lbl_ams_main, lv_color_hex(UI_COL_WARN), 0);
-    } else {
-      lv_label_set_text(lbl_ams_main, T(state == 0 ? STR_AMS_MAIN_ASSIGN : STR_AMSV_BTN));
-      lv_obj_set_style_text_color(lbl_ams_main, lv_color_hex(UI_COL_ACCENT), 0);
-    }
-  }
-
-  // Drains towards the right with the time the window has left.
-  const uint32_t window_ms = g_ams_window_s > 0 ? (uint32_t)g_ams_window_s * 1000UL : 0;
-  uiCountdownFillSet(bar_ams_main_fill, MAIN_AMS_FILL_W, &s_fill_w,
-                     window_ms ? rem_ms : 0, window_ms ? window_ms : 1);
-}
+void updateAmsMainButton() {}

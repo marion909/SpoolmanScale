@@ -140,9 +140,7 @@ void buildConnectionScreen() {
     lv_obj_align(sub, LV_ALIGN_CENTER, 0, 26); }
   lv_obj_add_event_cb(btn_opts, [](lv_event_t *e){
     logSD("BTN: Conn -> Backend options");
-    if (backendIsFilaMan())       show_filaman_options_pending  = true;
-    else if (backendIsBamBuddy()) show_bambuddy_options_pending = true;
-    else                          show_spoolman_options_pending = true;
+    show_spoolman_options_pending = true;
   }, LV_EVENT_CLICKED, NULL);
 
   if (sd_verbose) logSD("[verbose] buildConnectionScreen: done");

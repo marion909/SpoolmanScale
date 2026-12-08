@@ -1,6 +1,5 @@
 #include "spoolman_actions.h"
 #include "services/tag_field.h"
-#include "services/filaman_api.h"
 #include "services/tag_uid.h"
 #include "services/user_options.h"
 #include "app/app_state.h"
@@ -15,7 +14,6 @@
 #include "app/deferred_actions.h"
 #include "backend.h"
 #include "backend_api.h"
-#include "bambuddy_api.h"
 #include "ui/spoolman_lookup.h"
 #include "hardware/sd_logger.h"
 #include "user_options.h"
@@ -29,8 +27,6 @@
 #include "services/weight_write_rules.h"
 #include "ui/main_screen_helpers.h"
 #include "ui/info_popup.h"
-#include "openprinttag/opt_write.h"
-#include "services/tag_tiger.h"
 
 
 
@@ -78,8 +74,6 @@ int patchSpoolmanWeight(float remaining, bool skip_cap_check) {
   if (sm_archived) {
     logSDf("Weight on archived spool %d, reactivating instead", sm_id);
     if (!reactivateSpool(remaining)) return PATCH_WEIGHT_NO_TARGET;
-    optWeightWritePark(remaining < 0 ? 0 : remaining);
-    tagTigerWeightPark(remaining < 0 ? 0 : remaining);
     return 200;
   }
 
@@ -91,15 +85,6 @@ int patchSpoolmanWeight(float remaining, bool skip_cap_check) {
   // 1000 g label reads back as 1000 g. Ask rather than let that happen
   // silently, in both inventory modes.
   // The tolerance keeps rounding noise on a genuinely full spool from asking.
-  if (!skip_cap_check && backendIsBamBuddy() &&
-      sm_total > 0.0f && remaining > sm_total + BB_CAP_TOLERANCE_G) {
-    bb_cap_measured_g = remaining;
-    bb_cap_label_g    = sm_total;
-    show_bb_cap_pending = true;      // the popup is built from appLoop()
-    logSDf("BamBuddy: %.0fg measured against a %.0fg label, asking first",
-           remaining, sm_total);
-    return PATCH_WEIGHT_ASKING;
-  }
 
   // A full UTC time, not the local date it used to be: Spoolman reads a value
   // without a zone as midnight on the server's own clock, so the date could
@@ -121,11 +106,6 @@ int patchSpoolmanWeight(float remaining, bool skip_cap_check) {
     // is read from the server again before anything is written to it.
     spoolCacheSetRemaining(sm_id, remaining);
     showSpoolRemaining();
-    // The same weight onto an OpenPrintTag, when its switch is on: parked,
-    // the loop writes it (opt_write.h).
-    optWeightWritePark(remaining);
-    // And onto a TigerTag, when its mode allows it for this tag (tag_tiger.h).
-    tagTigerWeightPark(remaining);
     struct tm* t = nullptr;
     if (last_used_mode == 1 && lbl_last_used) {
       time_t now = time(nullptr);
@@ -405,13 +385,6 @@ bool patchSpoolTag(int spool_id, const char* uuid, const char* const* field_valu
   // decide anything. An unlink is never "additional" - clearing goes through
   // unlinkCardUid(), which knows about every field at once.
   if (additional && !clearing) {
-    if (backendIsFilaMan()) {
-      // Its own column, not the one the first tag sits in. Everything below
-      // would aim at rfid_uid and take the first chip off the spool.
-      const int code = noteCode(backendPatchSpoolTagSlot2(cfg_spoolman_base, spool_id, uuid));
-      logSDf("LINK slot2 ID=%d uuid='%s' HTTP %d", spool_id, uuid, code);
-      return code >= 200 && code < 300;
-    }
     // Everything else has to be a source that holds several by itself. The
     // settings row is hidden where that is not true, so this is a guard
     // against a code path, not against a user - but a silent overwrite of the
@@ -609,7 +582,7 @@ bool patchSpoolTag(int spool_id, const char* uuid, const char* const* field_valu
   // the two apart afterwards.
   logSDf("PATCH tag ID=%d field=%s uuid='%s'%s HTTP %d",
          spool_id, backendMode() == BACKEND_SPOOLMAN ? spec.key
-                 : backendIsFilaMan() ? "rfid_uid" : "device protocol",
+                 : "device protocol",
          uuid ? uuid : "", clearing ? " UNLINK" : "", code);
 
   // An unlink reports success either way: the caller has already decided the
@@ -739,11 +712,6 @@ void unlinkTagOnReader(int spool_id, bool all) {
     // Only what this scale itself writes is taken back, see the function.
     // Not after a request that found no server: this one would only wait out
     // the same timeout again.
-    if (backendIsFilaMan() && !tagBindingFailedOnNetwork()) {
-      char chip[24];
-      tagUidNormalize(g_tag.uid_str, chip, sizeof(chip));
-      filamanUnlinkBambuFields(backendBaseUrl(), filamanApiKey(), spool_id, chip);
-    }
     logSDf("Unlink spool ID=%d", spool_id);
   }
 }

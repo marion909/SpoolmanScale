@@ -111,6 +111,5 @@ struct TagSeen {
 // One branch each of the poll, for the tag it found.
 void tagScanMifare(uint8_t *uid, uint8_t uidLen);
 void tagScanNtag(uint8_t *uid);
-void tagScanIso15693(uint8_t *uid);
 
 }  // namespace tagscan

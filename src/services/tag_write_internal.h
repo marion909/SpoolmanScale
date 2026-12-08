@@ -11,7 +11,6 @@
 #include <stdint.h>
 
 #include "services/tag_write.h"
-#include "tigertag/tigertag_tag.h"
 
 // The helpers behind tag_write.h carry short, generic names (wrPage, readText,
 // appendf), so they live in their own namespace and reach no other file. The
@@ -62,36 +61,10 @@ void aceToInfo(const AceFields *f, TagInfo *ti);
 void describeAce(const AceFields *f, char *out, size_t out_len);
 bool writeAce(const AceFields *f);
 
-// ---- tag_format_openspool.cpp
-bool writeNdefJson(const char *json);
-int  buildOpenSpoolJson(const AceFields *f, int spool_id, TagFormat fmt,
-                        char *json, size_t json_len);
-bool writeOpenSpool(const AceFields *f, int spool_id, TagFormat fmt);
-bool readOpenSpool(char *out, size_t out_len);
-void describeOpenSpool(const char *json, char *out, size_t out_len, TagInfo *ti);
-
 // ---- tag_inspect.cpp
 // Whether the spool names this tag id (a UID, a tray uuid) in any of its tag
 // fields or in Spoolman's own tag relation, however it was written.
 bool spoolBindsId(JsonObjectConst sp, const char* id);
-
-// ---- tag_format_tigertag.cpp
-// TagInfo from a decoded TigerTag, for the tag view and a write's preview.
-void tigerToInfo(const TigerTag& t, TagInfo* ti);
-// Reads pages 4 to 0x17 of the selected tag and describes the TigerTag on
-// them: the short text, the fields, the raw JSON. Keeps the record for
-// tigerLastTag(). False on a short read, which must not be cached.
-bool describeTiger(char* out, size_t out_len, TagInfo* ti, char* raw, size_t raw_len);
-// The record for a spool: material and aspect by name or family, brand by
-// name, colour 1, weight, remaining, nozzle and bed, the spool's registration
-// as the stamp, "SpoolmanScale #<id>" as the message.
-void buildTiger(JsonObjectConst sp, int spool_id, TigerTag* t);
-// Onto the selected tag, pages 4 to 0x27, read back. Refuses a tag that
-// holds less than 144 bytes or reports no size.
-bool writeTiger(const TigerTag& t);
-// What buildTiger() would put on a tag for this spool: its fields (info may
-// be null) and the short text the page compares.
-void previewTiger(JsonObjectConst sp, int spool_id, TagInfo* info, char* out, size_t out_len);
 
 // ---- ntag_pages.cpp
 // The NTAG every page below goes onto, set once selectWritableTag() found it.

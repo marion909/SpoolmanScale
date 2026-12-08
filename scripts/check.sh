@@ -196,6 +196,9 @@ fi
 #     the other. Paired tokens may differ only by a recorded difference
 #     (scripts/palette_baseline.json); every palette needs its web block, and
 #     every block every colour.
+if [ ! -f src/web/web_static.cpp ]; then
+  ok "web palettes: no web pages in this build"
+else
 out=$(python3 scripts/check_palettes.py 2>&1); rc=$?
 sum=$(echo "$out" | grep -E '^palettes: ' | tail -1)
 sum=${sum:-palettes: the tables could not be read}
@@ -205,6 +208,7 @@ if [ "$rc" -ne 0 ]; then
   echo "        python3 scripts/check_palettes.py --write-baseline records a difference once it is decided"
 else
   ok "web palettes: ${sum#palettes: }"
+fi
 fi
 
 # 14. A MIFARE Classic block is written in one place: services/mifare_write.cpp

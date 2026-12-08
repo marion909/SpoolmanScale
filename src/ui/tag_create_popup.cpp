@@ -224,7 +224,7 @@ static void showPlan() {
       if (!s_picked && (s_plan.db_found || s_in.db_id[0]))
         showStatus(T(STR_TAGNEW_TAG_PLUS_DB), UI_COL_ACCENT, true);
       else
-        showStatus(T(backendIsFilaMan() ? STR_TAGNEW_FROM_FDB : STR_TAGNEW_FROM_DB), UI_COL_ACCENT, true);
+        showStatus(T(STR_TAGNEW_FROM_DB), UI_COL_ACCENT, true);
       break;
     case TFS_CREATE_TAG:    showStatus(T(STR_TAGNEW_FROM_TAG), UI_COL_ACCENT, true);        break;
     case TFS_NOT_NEEDED:    showStatus(T(STR_TAGNEW_BAMBUDDY), UI_COL_INK_SOFT, true);      break;

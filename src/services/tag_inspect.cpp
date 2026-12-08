@@ -13,13 +13,6 @@
 #include "hardware/nfc.h"
 #include "hardware/sd_logger.h"
 #include "app/app_state.h"
-#include "bambu/bambu_catalog.h"
-#include "bambu/bambu_scan.h"
-#include "bambu/bambu_tag.h"
-#include "bambu/material_match.h"
-#include "creality/creality_tag.h"
-#include "creality/creality_write.h"
-#include "openprinttag/opt_scan.h"
 #include "services/backend.h"
 #include "services/backend_api.h"
 #include "services/material_family.h"
@@ -27,7 +20,7 @@
 #include "services/tag_field.h"
 #include "services/tag_uid.h"
 #include "services/tag_write_internal.h"
-#include "tigertag/tigertag_tag.h"
+#include "bambu/material_match.h"
 
 using namespace tagw;
 
@@ -37,15 +30,11 @@ static char      cached_kind[34] = "";
 // web page is translated. 0 nothing, 1 MIFARE Classic, 2 NTAG, 3 ISO 15693.
 static uint8_t   cached_kindcode = TAG_KIND_NONE;
 static char      cached_content[128] = "";
-static char      cached_raw[512] = "";
 static TagInfo   cached_info;
 static uint16_t  cached_bytes = 0;
 static bool      cache_dirty = false;
 
 const char* tagCachedUid()     { return cached_uid; }
-const char* tagCachedKind()    { return cached_kind; }
-const char* tagCachedContent() { return cached_content; }
-const char* tagCachedRaw()     { return cached_raw; }
 const TagInfo* tagCachedInfo() { return &cached_info; }
 uint16_t tagCachedBytes()      { return cached_bytes; }
 uint8_t  tagCachedKindCode()   { return cached_kindcode; }
@@ -84,100 +73,6 @@ size_t tagw::appendf(char *out, size_t out_len, size_t n, const char *fmt, ...) 
   return strnlen(out, out_len);
 }
 
-// Every text field here came off a tag or out of a tag's own JSON, so a
-// quotation mark in a brand name is a thing that can arrive. Unescaped it
-// made the reply malformed, and the tag page then stopped updating with no
-// message: r.json() throws and the poll dies.
-//
-// readText() already drops anything outside 0x20..0x7E, and a TigerTag's
-// message arrives without control bytes (tigerMessageClean()), so a quote and
-// a backslash are the whole set.
-static void jesc(const char *in, char *out, size_t out_len) {
-  size_t j = 0;
-  for (const char *p = in ? in : ""; *p && j + 2 < out_len; p++) {
-    if (*p == '"' || *p == '\\') out[j++] = '\\';
-    out[j++] = *p;
-  }
-  out[j] = '\0';
-}
-
-void tagInfoJson(const TagInfo *ti, char *out, size_t out_len) {
-  char e[40];
-  jesc(ti->fmt, e, sizeof(e));
-  snprintf(out, out_len, "{\"fmt\":\"%s\"", e);
-  size_t n = strnlen(out, out_len);
-  if (ti->brand[0]) {
-    jesc(ti->brand, e, sizeof(e));
-    n = appendf(out, out_len, n, ",\"brand\":\"%s\"", e);
-  }
-  if (ti->material[0]) {
-    jesc(ti->material, e, sizeof(e));
-    n = appendf(out, out_len, n, ",\"material\":\"%s\"", e);
-  }
-  if (ti->spool_id > 0) n = appendf(out, out_len, n, ",\"spool_id\":%d", ti->spool_id);
-  if (ti->proto[0]) {
-    jesc(ti->proto, e, sizeof(e));
-    n = appendf(out, out_len, n, ",\"proto\":\"%s\"", e);
-  }
-  if (ti->version[0]) {
-    jesc(ti->version, e, sizeof(e));
-    n = appendf(out, out_len, n, ",\"version\":\"%s\"", e);
-  }
-  if (ti->tray_uuid[0]) {
-    jesc(ti->tray_uuid, e, sizeof(e));
-    n = appendf(out, out_len, n, ",\"tray_uuid\":\"%s\"", e);
-  }
-  if (ti->prod_date[0]) {
-    jesc(ti->prod_date, e, sizeof(e));
-    n = appendf(out, out_len, n, ",\"prod_date\":\"%s\"", e);
-  }
-  if (ti->sku[0]) {
-    jesc(ti->sku, e, sizeof(e));
-    n = appendf(out, out_len, n, ",\"sku\":\"%s\"", e);
-  }
-  // Creality's serial: where an original tag and the spool's record differ
-  // when only the spool id is missing (the third CFS question).
-  if (ti->serial[0]) {
-    jesc(ti->serial, e, sizeof(e));
-    n = appendf(out, out_len, n, ",\"serial\":\"%s\"", e);
-  }
-  if (ti->has_color)   n = appendf(out, out_len, n, ",\"color\":\"#%02X%02X%02X\"",
-                                   ti->r, ti->g, ti->b);
-  if (ti->et_hi)       n = appendf(out, out_len, n, ",\"nozzle\":\"%u-%u\"",
-                                   (unsigned)ti->et_lo, (unsigned)ti->et_hi);
-  if (ti->bed_hi)      n = appendf(out, out_len, n, ",\"bed\":\"%u-%u\"",
-                                   (unsigned)ti->bed_lo, (unsigned)ti->bed_hi);
-  if (ti->weight_g)    n = appendf(out, out_len, n, ",\"weight\":%u", (unsigned)ti->weight_g);
-  if (ti->dia_x100)    n = appendf(out, out_len, n, ",\"dia\":\"%u.%02u\"",
-                                   (unsigned)(ti->dia_x100 / 100), (unsigned)(ti->dia_x100 % 100));
-  if (ti->length_m)    n = appendf(out, out_len, n, ",\"len\":%u", (unsigned)ti->length_m);
-  if (ti->code[0]) {
-    jesc(ti->code, e, sizeof(e));
-    n = appendf(out, out_len, n, ",\"code\":\"%s\"", e);
-  }
-  if (ti->dry_c)       n = appendf(out, out_len, n, ",\"dry_c\":%u,\"dry_h\":%u",
-                                   (unsigned)ti->dry_c, (unsigned)ti->dry_h);
-  if (ti->has_color2)  n = appendf(out, out_len, n, ",\"color2\":\"#%02X%02X%02X\"",
-                                   ti->r2, ti->g2, ti->b2);
-  if (ti->has_color3)  n = appendf(out, out_len, n, ",\"color3\":\"#%02X%02X%02X\"",
-                                   ti->r3, ti->g3, ti->b3);
-  if (ti->message[0]) {
-    char em[2 * sizeof(ti->message)];
-    jesc(ti->message, em, sizeof(em));
-    n = appendf(out, out_len, n, ",\"msg\":\"%s\"", em);
-  }
-  if (ti->color_name[0]) {
-    char en[100];
-    jesc(ti->color_name, en, sizeof(en));
-    n = appendf(out, out_len, n, ",\"cname\":\"%s\"", en);
-  }
-  if (ti->article[0]) {
-    jesc(ti->article, e, sizeof(e));
-    n = appendf(out, out_len, n, ",\"article\":\"%s\"", e);
-  }
-  appendf(out, out_len, n, "}");
-}
-
 // The pages of an ACE record. False when one of the number pages did not
 // read: a zero colour and weight would describe a black spool of 0 g, and a
 // new spool could be created from that.
@@ -207,18 +102,6 @@ static bool readAceFields(AceFields *f) {
   return true;
 }
 
-// Page 31 is the filament on a full spool, as buildAce() writes it and as an
-// original Anycubic tag holds it (1000 g on a 1 kg spool, 19.11.2026).
-static void aceRawJson(const AceFields &f) {
-  snprintf(cached_raw, sizeof(cached_raw),
-    "{\"format\":\"Anycubic ACE\",\"sku\":\"%s\",\"brand\":\"%s\",\"material\":\"%s\","
-    "\"color\":\"#%02X%02X%02X\",\"weight_g\":%u,\"nozzle\":\"%u-%u\","
-    "\"bed\":\"%u-%u\",\"diameter_mm\":\"%u.%02u\",\"length_m\":%u}",
-    f.sku, f.brand, f.material, f.r, f.g, f.b, f.weight_g,
-    f.et_lo, f.et_hi, f.bed_lo, f.bed_hi,
-    (unsigned)(f.dia_x100 / 100), (unsigned)(f.dia_x100 % 100), (unsigned)f.length_m);
-}
-
 // false when a page read came back short: the caller must not cache that.
 static bool tagDescribe(char *out, size_t out_len, TagInfo *ti) {
   out[0] = 0;
@@ -231,27 +114,8 @@ static bool tagDescribe(char *out, size_t out_len, TagInfo *ti) {
     if (!readAceFields(&f)) return false;
     describeAce(&f, out, out_len);
     if (ti) aceToInfo(&f, ti);
-    aceRawJson(f);
     return f.material[0] && f.brand[0];
   }
-  // An Init tag is a blank chip prepared for a TigerTag write: it falls
-  // through and reads as blank below, its pages 5 onward are all zero.
-  const TigerKind tiger = tigerKindOf(p4);
-  if (tiger == TIGER_V1 || tiger == TIGER_PLUS)
-    return describeTiger(out, out_len, ti, cached_raw, sizeof(cached_raw));
-
-  char json[224];
-  json[0] = 0;
-  if (readOpenSpool(json, sizeof(json))) {
-    snprintf(cached_raw, sizeof(cached_raw), "%s", json);
-    describeOpenSpool(json, out, out_len, ti);
-    return true;
-  }
-  if (json[0]) {
-    snprintf(cached_raw, sizeof(cached_raw), "%s", json);
-  }
-  if (p4[0] == 0x03 && !json[0]) return false;
-
   // A page that will not read is not an empty page. Reporting blank here let
   // a badly seated tag look erased, and the result was cached as trusted.
   // Pages 5 to 8 come in one READ, the one a read of page 5 always was.
@@ -261,22 +125,6 @@ static bool tagDescribe(char *out, size_t out_len, TagInfo *ti) {
   for (size_t i = 0; i < sizeof(d); i++) if (d[i]) { blank = false; break; }
   snprintf(out, out_len, "%s", blank ? "blank" : "unrecognised data");
   if (ti) snprintf(ti->fmt, sizeof(ti->fmt), "%s", blank ? "blank" : "unknown");
-  if (blank) {
-    snprintf(cached_raw, sizeof(cached_raw),
-      "{\"format\":\"NTAG\",\"uid\":\"%s\",\"state\":\"blank\",\"user_bytes\":%u}",
-      g_tag.uid_str, (unsigned)cached_bytes);
-  } else if (!cached_raw[0]) {
-    // Already read for the blank check above; a failed READ returned there.
-    const uint8_t *p5 = d, *p6 = d + NTAG_BYTES_PER_PAGE, *p7 = d + 2 * NTAG_BYTES_PER_PAGE;
-    snprintf(cached_raw, sizeof(cached_raw),
-      "{\"format\":\"NTAG\",\"uid\":\"%s\",\"state\":\"unrecognised data\","
-      "\"p4_p7_hex\":\"%02X%02X%02X%02X %02X%02X%02X%02X %02X%02X%02X%02X %02X%02X%02X%02X\"}",
-      g_tag.uid_str,
-      p4[0], p4[1], p4[2], p4[3],
-      p5[0], p5[1], p5[2], p5[3],
-      p6[0], p6[1], p6[2], p6[3],
-      p7[0], p7[1], p7[2], p7[3]);
-  }
   return true;
 }
 
@@ -294,35 +142,6 @@ bool tagw::spoolBindsId(JsonObjectConst sp, const char* id) {
     if (raw[0] && cardUidsContain(raw, id)) return true;
   }
   return false;
-}
-
-static void copyPrintable(char *out, size_t out_len, const char *in);
-
-// The CFS record the spool would get, filled the way infoFromMifare() fills a
-// CFS tag that was read, so the page compares the two field by field. The
-// date is left out: it is the day of the write, and would differ every time.
-static bool previewCreality(JsonObjectConst sp, int spool_id, TagInfo *info,
-                            char *out, size_t out_len) {
-  char rec[41];
-  CrealityTag t;
-  if (!crealityRecordForSpool(sp, spool_id, rec) || !crealityParseRecord(rec, &t)) return false;
-  const char* brand = t.brand && t.brand[0] ? t.brand : "Creality";
-  const char* mat = t.material ? t.material : "";
-  snprintf(out, out_len, "Creality CFS %s %s #%02X%02X%02X", brand, mat, t.r, t.g, t.b);
-  if (!info) return true;
-  snprintf(info->fmt, sizeof(info->fmt), "Creality");
-  copyPrintable(info->brand, sizeof(info->brand), brand);
-  copyPrintable(info->material, sizeof(info->material), mat);
-  info->has_color = t.has_color;
-  info->r = t.r; info->g = t.g; info->b = t.b;
-  info->et_lo = t.temp_min;
-  info->et_hi = t.temp_max;
-  info->weight_g = t.weight_g;
-  info->length_m = t.length_m;
-  copyPrintable(info->code, sizeof(info->code), t.filament_id);
-  copyPrintable(info->serial, sizeof(info->serial), t.serial);
-  copyPrintable(info->batch, sizeof(info->batch), t.batch);
-  return true;
 }
 
 bool tagPreview(int spool_id, TagFormat fmt, char *out, size_t out_len,
@@ -380,43 +199,9 @@ bool tagPreview(int spool_id, TagFormat fmt, char *out, size_t out_len,
     if (info) snprintf(info->fmt, sizeof(info->fmt), "blank");
     return true;
   }
-  if (fmt == TAG_FMT_TIGERTAG) {
-    if (need) *need = TIGER_TAG_BYTES;
-    previewTiger(sp, spool_id, info, out, out_len);
-    return true;
-  }
-  if (fmt == TAG_FMT_CREALITY) return previewCreality(sp, spool_id, info, out, out_len);
   AceFields f;
   buildAce(sp, &f);
-  if (info) {
-    aceToInfo(&f, info);
-    if (TAG_FMT_IS_NDEF(fmt)) {
-      // OpenSpool carries neither the SKU nor the spool geometry.
-      snprintf(info->fmt, sizeof(info->fmt), "%s",
-               fmt == TAG_FMT_FILAMAN ? "FilaMan" : "OpenSpool");
-      info->sku[0] = 0;
-      info->bed_lo = info->bed_hi = 0;
-      info->dia_x100 = info->length_m = info->weight_g = 0;
-      info->spool_id = spool_id;
-      snprintf(info->proto, sizeof(info->proto), "%s", fmt == TAG_FMT_FILAMAN ? "filaman" : "openspool");
-      snprintf(info->version, sizeof(info->version), "1.0");
-    }
-  }
-  if (TAG_FMT_IS_NDEF(fmt)) {
-    // Measured on the record that would really be written, not estimated. The
-    // brand name alone moves this by a dozen bytes, which is the difference
-    // between fitting an NTAG213 and not.
-    if (need) {
-      char json[224];
-      const int n = buildOpenSpoolJson(&f, spool_id, fmt, json, sizeof(json));
-      if (n > 0) *need = (uint16_t)tagNdefSizeFor((size_t)n);
-    }
-    snprintf(out, out_len, "%s: %s %s, #%02X%02X%02X, %u-%uC",
-             fmt == TAG_FMT_FILAMAN ? "FilaMan" : "OpenSpool",
-             f.brand, f.material, f.r, f.g, f.b,
-             (unsigned)f.et_lo, (unsigned)f.et_hi);
-    return true;
-  }
+  if (info) aceToInfo(&f, info);
   if (need) *need = ACE_BYTES;
   describeAce(&f, out, out_len);
   return true;
@@ -467,85 +252,6 @@ bool tagDiffersFromSpool(int spool_id, TagFormat fmt, TagInfo *want) {
 // How many reads in a row may describe nothing before a tag is left alone.
 static constexpr uint8_t TAG_UNREADABLE_LIMIT = 3;
 
-// Printable ASCII only, up to the first byte that is not. jesc() relies on
-// that, and readText() guarantees it for an NTAG; the MIFARE decoders copy
-// sector bytes as they come, and one control character in the reply made the
-// tag page's r.json() throw.
-static void copyPrintable(char *out, size_t out_len, const char *in) {
-  size_t j = 0;
-  for (const char *p = in; *p && j + 1 < out_len; p++) {
-    if (*p < 0x20 || *p > 0x7E) break;
-    out[j++] = *p;
-  }
-  out[j] = '\0';
-}
-
-// What a MIFARE tag holds, out of what the main flow already decoded into
-// g_tag, so the tag page and the tag view can show a Bambu or Snapmaker tag
-// the way they show an NTAG record. Nothing here touches the reader.
-//
-// Bambu is told from Snapmaker by the blocks that read with Bambu's keys: the
-// Snapmaker decoder starts from a cleared g_tag and fills none of them.
-static void infoFromMifare(TagInfo *ti) {
-  memset(ti, 0, sizeof(*ti));
-  const bool bambu = countBambuDataBlocksRead(g_tag) > 0;
-  if (!bambu && !g_tag.material[0] && !g_tag.vendor[0]) {
-    snprintf(ti->fmt, sizeof(ti->fmt), "unsupported");
-    return;
-  }
-  const bool creality = !bambu && !strcmp(g_tag.decoder, "Creality");
-  snprintf(ti->fmt, sizeof(ti->fmt), "%s", bambu ? "Bambu" : creality ? "Creality" : "Snapmaker");
-  // Most Bambu tags carry no vendor string, but a tag that reads with the
-  // Bambu keys can only be theirs - the answer scanTick() gives as well.
-  copyPrintable(ti->brand, sizeof(ti->brand),
-                g_tag.vendor[0] ? g_tag.vendor : (bambu ? "Bambu Lab" : ""));
-  copyPrintable(ti->material, sizeof(ti->material), g_tag.material);
-  // The Snapmaker decoder puts the UID there, which says nothing new.
-  if (bambu) copyPrintable(ti->tray_uuid, sizeof(ti->tray_uuid), g_tag.tray_uuid);
-  copyPrintable(ti->prod_date, sizeof(ti->prod_date), g_tag.production_date);
-  // color_hex decides, not color.valid: it is empty for a clear filament,
-  // which names no hue and would otherwise be drawn as black.
-  if (g_tag.color.valid && g_tag.color_hex[0]) {
-    ti->has_color = true;
-    ti->r = (uint8_t)(g_tag.color.rgb >> 16);
-    ti->g = (uint8_t)(g_tag.color.rgb >> 8);
-    ti->b = (uint8_t)g_tag.color.rgb;
-  }
-  if (g_tag.temp_min > 0) ti->et_lo = (uint16_t)g_tag.temp_min;
-  if (g_tag.temp_max > 0) ti->et_hi = (uint16_t)g_tag.temp_max;
-  if (g_tag.spool_weight > 0) ti->weight_g = (uint16_t)g_tag.spool_weight;
-  if (creality) {
-    // Its length and numbers; the diameter is not on the tag, the scan only
-    // assumes 1.75 mm for the CFS.
-    if (g_tag.length_m > 0) ti->length_m = (uint16_t)g_tag.length_m;
-    copyPrintable(ti->code, sizeof(ti->code), g_tag.material_id);
-    copyPrintable(ti->serial, sizeof(ti->serial), g_tag.serial);
-    copyPrintable(ti->batch, sizeof(ti->batch), g_tag.batch);
-  }
-  if (!bambu) return;
-  if (g_tag.diameter_mm > 0) ti->dia_x100 = (uint16_t)lroundf(g_tag.diameter_mm * 100.0f);
-  if (g_tag.length_m > 0)    ti->length_m = (uint16_t)g_tag.length_m;
-  if (g_tag.material_id[0]) {
-    snprintf(ti->code, sizeof(ti->code), g_tag.material_variant_id[0] ? "%s / %s" : "%s",
-             g_tag.material_id, g_tag.material_variant_id);
-  }
-  if (g_tag.dry_temp_c > 0) {
-    ti->dry_c = (uint16_t)g_tag.dry_temp_c;
-    ti->dry_h = (uint16_t)g_tag.dry_hours;
-  }
-  if (g_tag.color_count >= 2 && g_tag.color2.valid) {
-    ti->has_color2 = true;
-    ti->r2 = (uint8_t)(g_tag.color2.rgb >> 16);
-    ti->g2 = (uint8_t)(g_tag.color2.rgb >> 8);
-    ti->b2 = (uint8_t)g_tag.color2.rgb;
-  }
-  BambuCatalogHit hit;
-  if (bambuCatalogFind(g_tag.material_id, g_tag.material_variant_id, g_tag.color, &hit)) {
-    snprintf(ti->color_name, sizeof(ti->color_name), "%s", hit.color_name);
-    snprintf(ti->article, sizeof(ti->article), "%s", hit.article);
-  }
-}
-
 // Uses what the main NFC poll already found. Selecting the tag again here
 // would compete with that poll, and the loser gets nothing back.
 //
@@ -558,7 +264,6 @@ void tagw::refreshCache(bool force) {
 
   if (!tag_present) {
     cached_uid[0] = 0; cached_kind[0] = 0; cached_content[0] = 0;
-    cached_raw[0] = 0;
     cached_bytes = 0;
     cached_kindcode = TAG_KIND_NONE;
     memset(&cached_info, 0, sizeof(cached_info));
@@ -573,61 +278,14 @@ void tagw::refreshCache(bool force) {
   // comes back after one of them is read again, not taken for described.
   if (!is_ntag) last_uid[0] = 0;
 
-  if (strlen(g_tag.uid_str) == TAG_UID_STR_LEN_VICINITY) {
-    // What the scan path decoded (openprinttag/opt_scan.cpp); nothing is read here.
-    snprintf(cached_kind, sizeof(cached_kind), "ISO 15693, read-only");
-    cached_kindcode = TAG_KIND_VICINITY;
-    cached_content[0] = 0;
-    cached_bytes = 0;
-    optFillTagInfo(&cached_info);
-    if (optTagOnReader()) optSummaryJson(cached_raw, sizeof(cached_raw));
-    else cached_raw[0] = 0;
-    return;
-  }
-
   if (!is_ntag) {
+    // A MIFARE tag is identified by its UID only, nothing on it is read.
     snprintf(cached_kind, sizeof(cached_kind), "MIFARE Classic, read-only");
     cached_kindcode = TAG_KIND_MIFARE;
     cached_content[0] = 0;
     cached_bytes = 0;
-    // On every pass: the main poll fills g_tag over several passes while its
-    // retries run, and this is a copy of a few strings, not a read.
-    infoFromMifare(&cached_info);
-    const char *chex = g_tag.color_hex[0] == '#' ? g_tag.color_hex + 1 : g_tag.color_hex;
-    if (!strcmp(cached_info.fmt, "Bambu")) {
-      char c2[SPOOL_COLOR_HEX_MAX] = "";
-      if (g_tag.color_count >= 2) spoolColorFormat(g_tag.color2, c2, sizeof(c2));
-      snprintf(cached_raw, sizeof(cached_raw),
-        "{\"format\":\"Bambu Lab\",\"uid\":\"%s\",\"tray_uuid\":\"%s\",\"vendor\":\"%s\","
-        "\"material\":\"%s\",\"type\":\"%s\",\"material_id\":\"%s\",\"variant_id\":\"%s\","
-        "\"color\":\"#%s\",\"colors\":%d,\"color2\":\"%s\",\"nozzle\":\"%d-%d\","
-        "\"spool_weight_g\":%.0f,\"diameter_mm\":%.2f,\"length_m\":%d,"
-        "\"dry_c\":%d,\"dry_h\":%d,\"production_date\":\"%s\",\"blocks_read\":%d}",
-        g_tag.uid_str, g_tag.tray_uuid, g_tag.vendor, g_tag.material,
-        g_tag.filament_type, g_tag.material_id, g_tag.material_variant_id,
-        chex, (int)g_tag.color_count, c2, g_tag.temp_min, g_tag.temp_max,
-        (double)g_tag.spool_weight, (double)g_tag.diameter_mm, g_tag.length_m,
-        g_tag.dry_temp_c, g_tag.dry_hours,
-        g_tag.production_date, countBambuDataBlocksRead(g_tag));
-    } else if (!strcmp(cached_info.fmt, "Creality")) {
-      snprintf(cached_raw, sizeof(cached_raw),
-        "{\"format\":\"Creality CFS\",\"uid\":\"%s\",\"vendor\":\"%s\",\"filament\":\"%s\","
-        "\"filament_id\":\"%s\",\"material\":\"%s\",\"color\":\"#%s\",\"nozzle\":\"%d-%d\","
-        "\"weight_g\":%.0f,\"serial\":\"%s\",\"date\":\"%s\"}",
-        g_tag.uid_str, g_tag.vendor, g_tag.detailed_filament, g_tag.material_id,
-        g_tag.material, chex, g_tag.temp_min, g_tag.temp_max,
-        (double)g_tag.spool_weight, g_tag.serial, g_tag.production_date);
-    } else if (!strcmp(cached_info.fmt, "Snapmaker")) {
-      snprintf(cached_raw, sizeof(cached_raw),
-        "{\"format\":\"Snapmaker\",\"uid\":\"%s\",\"material\":\"%s\",\"color\":\"#%s\","
-        "\"nozzle\":\"%d-%d\",\"spool_weight_g\":%.0f}",
-        g_tag.uid_str, g_tag.material, chex,
-        g_tag.temp_min, g_tag.temp_max, (double)g_tag.spool_weight);
-    } else {
-      snprintf(cached_raw, sizeof(cached_raw),
-        "{\"format\":\"MIFARE Classic\",\"uid\":\"%s\",\"type\":\"Read-only / Unregistered\",\"sectors\":16,\"blocks\":64}",
-        g_tag.uid_str);
-    }
+    memset(&cached_info, 0, sizeof(cached_info));
+    snprintf(cached_info.fmt, sizeof(cached_info.fmt), "unsupported");
     return;
   }
 
@@ -637,7 +295,6 @@ void tagw::refreshCache(bool force) {
   // first read would show the old record under the new UID.
   if (uid_changed) {
     unreadable = 0;
-    cached_raw[0] = 0;
     cached_content[0] = 0;
     memset(&cached_info, 0, sizeof(cached_info));
   }
@@ -669,7 +326,7 @@ void tagw::refreshCache(bool force) {
     snprintf(cached_content, sizeof(cached_content), "%s", tmp);
     // Every field, once per tag: a tag that was on the reader only once
     // (another maker's spool at a fair stand) can be read back from the log.
-    if (changed) logSDf("Tag: record %s", cached_raw[0] ? cached_raw : tmp);
+    if (changed) logSDf("Tag: record %s", tmp);
     cached_info = ti;
     cache_dirty = false;
     unreadable = 0;
@@ -679,7 +336,6 @@ void tagw::refreshCache(bool force) {
     // still holds describes the tag as it was before, so it goes rather than
     // being shown as current, and the retrying ends here as well.
     cached_content[0] = 0;
-    cached_raw[0] = 0;
     memset(&cached_info, 0, sizeof(cached_info));
     cache_dirty = false;
   }

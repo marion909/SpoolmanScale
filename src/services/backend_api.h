@@ -9,10 +9,8 @@ bool backendLastListPartial();
 #include <ArduinoJson.h>
 #include <stddef.h>
 #include <stdint.h>
-#include "services/ams_slots.h"
 #include "services/backend.h"
 #include "services/filament_field_rules.h"
-#include "services/spool_detail.h"
 #include "services/tag_create.h"
 
 // ============================================================
@@ -465,90 +463,4 @@ bool backendLastDriedFromSpoolman(int spool_id);
 // move, otherwise the HTTP status. BACKEND_NOT_SUPPORTED on other backends.
 int  backendMigrateLastDried(int spool_id, uint32_t timeout_ms);
 
-// --- ams slots -----------------------------------------------
-
-// Whether the active backend can show the AMS at all. BamBuddy reads it from
-// the printer status, FilaMan from its display endpoint. Spoolman knows
-// nothing about printers, and has the view only through an AMS source
-// (ams_source.h). Asked before a button is drawn, so the way in is
-// simply absent rather than present and answering with an error.
-bool backendHasAmsView();
-
-// Whether a spool can be pinned to a bay from here. BamBuddy, and Spoolman
-// through an AMS source. Not FilaMan: it does have an AMS assignment, but no
-// model in which the scale names the bay and the database takes it - there
-// the scale opens a time window and the server decides, which is what
-// amsCommitWithWindow() does.
-bool backendCanAssignAmsSlot();
-
-// Whether the bay card may offer to take a spool out of the AMS: release the
-// bay, then ask for a shelf. Spoolman through an AMS source that says it can
-// unassign. BamBuddy could release a bay as well, but its card has no such
-// path yet and nobody has asked for one.
-bool backendCanTakeOutOfAms();
-
-// Whether the AMS calls below go to a server of their own: an AMS source
-// beside Spoolman. Its answers say nothing about the backend, so they stay out
-// of serverReachNote(): use amsReachNote() (services/server_reach.h).
-bool backendAmsIsSeparateServer();
-
-// The printers worth offering. Both backends answer with the active ones.
-int  backendListPrinters(AmsPrinterList& out, uint32_t timeout_ms = 8000);
-
-// The live AMS of one printer, in the shared shape. Clears out first, and
-// leaves valid false on every path that did not fill it.
-int  backendGetAmsState(int printer_id, AmsSlotState& out,
-       uint32_t timeout_ms = 8000);
-
-// Pins a spool to a bay. BamBuddy, or Spoolman through an AMS source - see
-// backendCanAssignAmsSlot() for why FilaMan says no despite having an AMS
-// assignment of its own.
-int  backendAssignAmsSlot(int spool_id, int printer_id, int ams_id, int tray_id,
-       uint32_t timeout_ms = 8000);
-
-// Releases a bay. Both identifiers are passed because the two BamBuddy
-// inventory modes address an assignment differently, by bay or by spool.
-int  backendUnassignAmsSlot(int spool_id, int printer_id, int ams_id, int tray_id,
-       uint32_t timeout_ms = 6000);
-
-// Where this spool sits right now, or ams -1 when nowhere. Used to tell a
-// fresh assignment from a move, so the user can be told which it is.
-int  backendFindSpoolSlot(int spool_id, int printer_id, int* out_ams,
-       int* out_tray, uint32_t timeout_ms = 8000);
-
-// Which spool sits in this bay, 0 when none is on file. Only BamBuddy needs
-// it: FilaMan's display answer already names the spool per bay, so the AMS
-// state carries the id and no request is due at all.
-int  backendFindBaySpool(int printer_id, int ams_id, int tray_id,
-       uint32_t timeout_ms = 8000);
-
-// Every assigned bay of a printer, from a single request. BamBuddy only:
-// FilaMan's display answer already names the spool per bay.
-int  backendFindPrinterSpools(int printer_id, AmsSlotSpool* out, uint8_t max,
-       uint8_t* out_count, uint32_t timeout_ms = 8000);
-
-// The same for every bay of one unit, from a single request: out_by_tray[i]
-// is the spool in bay i, 0 where none is on file. BamBuddy only, for the
-// same reason. Returns 200 or a negative code.
-int  backendFindUnitSpools(int printer_id, int ams_id, int* out_by_tray,
-       uint8_t n, uint32_t timeout_ms = 8000);
-
-// Everything the database holds about one spool, for the detail card behind
-// an AMS bay. Reads through backendGetSpoolJson(), so it needs no backend
-// branch of its own - all three answer in the Spoolman shape. Not quite the
-// same shape, though: Spoolman's extra values arrive JSON quoted, the other
-// two mappings hand bare text over, and the reader here strips either.
-//
-// Fills only the text fields it finds and leaves the rest of out untouched,
-// so a caller can pre-fill from the AMS state and keep whatever the printer
-// knows where the database knows nothing. The weights are the database's
-// word: null there means never weighed, and the card says so rather than
-// passing the printer's fill level off as a weighing. Sets out.found on
-// success.
-//
-// Deliberately not querySpoolmanById(): that one writes the sm_* globals,
-// which hold the spool on the pad. Performs an HTTP request, so never call it
-// from an LVGL event callback.
-int  backendGetSpoolDetail(int spool_id, AmsSpoolDetail& out,
-       uint32_t timeout_ms = 8000);
 

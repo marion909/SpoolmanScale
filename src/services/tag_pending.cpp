@@ -22,8 +22,7 @@ uint8_t s_arm_fmt = 0;
 // A format a spool write can produce. A marker read back from flash is not
 // trusted: an erase in it would wipe the tag on "finish writing".
 bool writableFormat(uint8_t fmt) {
-  return fmt == TAG_FMT_ACE || fmt == TAG_FMT_OPENSPOOL || fmt == TAG_FMT_FILAMAN ||
-         fmt == TAG_FMT_CREALITY || fmt == TAG_FMT_TIGERTAG;
+  return fmt == TAG_FMT_ACE;
 }
 
 // Once per boot, on first use: every later question is answered from RAM.

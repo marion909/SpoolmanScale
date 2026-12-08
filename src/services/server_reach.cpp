@@ -64,9 +64,7 @@ int serverReachNote(int code, bool user_action) {
 }
 
 int amsReachNote(int code, bool user_action) {
-  if (!backendAmsIsSeparateServer()) return serverReachNote(code, user_action);
-  if (code != 200) logSDf("AMS source: HTTP %d, not counted against the backend", code);
-  return code;
+  return serverReachNote(code, user_action);
 }
 
 void serverReachRestored() {

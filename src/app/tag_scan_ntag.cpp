@@ -14,8 +14,6 @@
 #include "hardware/display_power.h"
 #include "hardware/nfc.h"
 #include "hardware/sd_logger.h"
-#include "openprinttag/opt_scan.h"
-#include "openprinttag/opt_tag.h"
 #include "services/location_state.h"
 #include "services/tag_write.h"
 #include "ui/main_screen.h"
@@ -134,51 +132,3 @@ void tagscan::tagScanNtag(uint8_t *uid) {
   }
 }
 
-void tagscan::tagScanIso15693(uint8_t *uid) {
-  // ── ISO 15693 (PN7160 only): OpenPrintTag ──────────────
-  // As the NTAG branch: read once per placement, show what the tag says,
-  // then ask the backend by UID. ntag_handled_uid is the "dealt with"
-  // marker of every non-Bambu tag here, despite its name.
-  last_tag_seen_ms = millis();
-  const bool newly_placed = !tag_present;
-  tag_present = true;
-  nfc_absent_count = 0;
-  if (newly_placed && !weightSaysSpoolStayed()) resetActivityTimer();
-  if (newly_placed && loc_left_pad) g_loc_popup_shown_for_id = -1;
-  if (newly_placed && loc_left_pad) beeped_uid[0] = '\0';   // back after it left
-  if (newly_placed) loc_left_pad = false;
-  uint8_t uid_msb[OPT_UID_BYTES];
-  optUidMsbFirst(uid, uid_msb);
-  char uid_str[24];
-  optUidString(uid_msb, uid_str, sizeof(uid_str));
-  // Once per placement, like the other two branches. The sound came with PR #79
-  // before this branch existed, and was never added here.
-  beepOnNewTag(uid_str);
-  lv_label_set_text(lbl_nfc_dot, LV_SYMBOL_BULLET);
-  lv_obj_set_style_text_color(lbl_nfc_dot, lv_color_hex(UI_COL_GOOD), 0);
-  if (strcmp(uid_str, ntag_handled_uid) == 0) {
-    TagSeen::note(uid_str, optTagOnReader() ? "OpenPrintTag" : "ISO 15693", TV_OTHER);
-    paintTagStatus();
-  } else if (optScanTag(uid, uid_str) == OPT_SCAN_RETRY) {
-    lv_label_set_text(lbl_status, T(STR_READING_TAG));   // read again on the next poll
-  } else {
-    snprintf(ntag_handled_uid, sizeof(ntag_handled_uid), "%s", uid_str);
-    spoolman_queried_uid[0] = '\0';
-    TagSeen::note(uid_str, optTagOnReader() ? "OpenPrintTag" : "ISO 15693", TV_OTHER);
-    resetActivityTimer();   // a different tag is always news
-    // Painted at once rather than through g_tag_ready: that would paint
-    // again on the next pass, over what the lookup below has shown.
-    g_tag_displayed = true;
-    g_tag_shown_ms = millis();
-    updateDisplay();
-    lv_label_set_text(lbl_last_used, "-");
-    lv_label_set_text(lbl_spoolman_dried_val, "-");
-    if (lbl_dried_sym) lv_obj_add_flag(lbl_dried_sym, LV_OBJ_FLAG_HIDDEN);
-    lv_timer_handler();
-    if (wifi_ok && !isSpoolFlowIdInputOpen() && !isSecondTagPopupOpen()) {
-      querySpoolman(uid_str, LOOKUP_FROM_UID);
-      snprintf(spoolman_queried_uid, sizeof(spoolman_queried_uid), "%s", uid_str);
-      if (!lookupPending()) lookupFollowUp(LOOKUP_FROM_UID, uid_str);
-    }
-  }
-}

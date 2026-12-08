@@ -10,13 +10,10 @@
 
 #include "app_config.h"
 #include "app/deferred_actions.h"
-#include "bambu/bambu_scan.h"
-#include "bambu/bambu_tag.h"
 #include "hardware/scale.h"
 #include "hardware/scale_state.h"
 #include "hardware/sd_logger.h"
 #include "lang.h"
-#include "services/ams_assign.h"
 #include "services/auto_weight_state.h"
 #include "services/spool_temp_rules.h"
 #include "services/tag_write.h"
@@ -26,7 +23,6 @@
 #include "ui/weight_button.h"
 #include "ui/weight_popup.h"
 #include "ui/diag_banner.h"
-#include "ui/dried_action.h"
 #include "ui/update_badges.h"
 #include "ui/tare_mark.h"
 #include "ui/tare_offset.h"
@@ -87,7 +83,7 @@ void updateDisplay() {
   }
   mainTempSet(temp_str, false);
 
-  bool is_bambu = (strlen(g_tag.tray_uuid) == 32) || (countBambuDataBlocksRead(g_tag) > 0);
+  bool is_bambu = false;
 
   // Vendor (Zone 3 Row B)
   lv_label_set_text(lbl_vendor,
@@ -97,8 +93,7 @@ void updateDisplay() {
   lv_label_set_text(lbl_uid, g_tag.uid_str);
   lv_label_set_text(lbl_tray_uuid,
     strlen(g_tag.tray_uuid) == 32 ? g_tag.tray_uuid : (is_bambu ? T(STR_NOT_READABLE) : "-"));
-  lv_label_set_text(lbl_date,
-    strlen(g_tag.production_date) > 4 ? g_tag.production_date : T(STR_UNKNOWN));
+  lv_label_set_text(lbl_date, T(STR_UNKNOWN));
   lv_label_set_text(lbl_detail, sm_article_nr[0] ? sm_article_nr : "-");
 
   // (lbl_raw_info is now used for SM diff display, updated in loop)
@@ -507,6 +502,7 @@ void buildUI() {
   lv_obj_set_style_text_color(lbl_ld_cap, lv_color_hex(UI_COL_CAPTION), 0);
   lv_obj_set_style_text_font(lbl_ld_cap, &lv_font_montserrat_ext_12, 0);
   lv_obj_set_pos(lbl_ld_cap, 244, 146);
+  lv_obj_add_flag(lbl_ld_cap, LV_OBJ_FLAG_HIDDEN);   // no drying date in the App Edition
 
   lbl_spoolman_dried_val = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_spoolman_dried_val, "-");
@@ -516,6 +512,7 @@ void buildUI() {
   // 204 px, so it stops before the warning symbol at x=456
   lv_label_set_long_mode(lbl_spoolman_dried_val, LV_LABEL_LONG_DOT);
   lv_obj_set_width(lbl_spoolman_dried_val, 204);
+  lv_obj_add_flag(lbl_spoolman_dried_val, LV_OBJ_FLAG_HIDDEN);
   // lbl_spoolman_dried is NOT aimed here. It belongs to the live total in
   // zone 4 and was overwritten there a hundred lines further down, so the
   // assignment that used to stand here never survived anyway. Without a scale
@@ -725,15 +722,6 @@ void buildUI() {
       // stood between the user and the next spool. The view stays one tap
       // away on the header chip. A tap right after the window opened belongs
       // to the tap that opened it and is ignored.
-      if (amsWindowOpen()) {
-        if (amsWindowJustOpened()) {
-          logSD("UI: Button -> AMS tap ignored, window just opened (main)");
-          return;
-        }
-        logSD("UI: Button -> AMS countdown stopped (main)");
-        amsWindowEnd("tap");
-        return;
-      }
       // The same test the caption was written from, so a tap does what the
       // button says.
       if (amsMainCanAssign()) {
@@ -851,6 +839,7 @@ void buildUI() {
   btn_dried = lv_btn_create(btn_bar);
   lv_obj_set_size(btn_dried, 202, 39);
   lv_obj_set_pos(btn_dried, 218, 8);
+  lv_obj_add_flag(btn_dried, LV_OBJ_FLAG_HIDDEN);   // no drying date in the App Edition
   lv_obj_set_style_bg_color(btn_dried, lv_color_hex(UI_COL_CHIP), 0);
   lv_obj_set_style_bg_color(btn_dried, lv_color_hex(UI_COL_POPUP_BORDER), LV_STATE_PRESSED);
   lv_obj_set_style_border_width(btn_dried, 1, 0);
@@ -859,8 +848,6 @@ void buildUI() {
   lv_obj_set_style_shadow_width(btn_dried, 0, 0);
   lv_obj_add_event_cb(btn_dried, [](lv_event_t *e) {
     logSD("UI: Button -> Dried (popup)");
-    if (!sm_found || sm_id == 0) { btn_dried_cb(nullptr); return; }
-    showConfirmPopup(T(STR_POPUP_DRIED_Q), 1);
   }, LV_EVENT_CLICKED, NULL);
   lv_obj_t *lbl_dr = lv_label_create(btn_dried);
   lv_label_set_text(lbl_dr, T(STR_BTN_DRIED));

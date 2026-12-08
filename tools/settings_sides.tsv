@@ -21,85 +21,58 @@
 # repeated under Settings (Nikolai, 03.12.2026).
 key	side	device	web	why
 alt_*	internal	-	-	the parked server set, swapped whole with the active one (services/server_sets.cpp)
-ams_mode	device	ui/ams_assign_screen.cpp	-	the bay assignment is set up at the scale, the web shows it read only
-ams_printer	internal	-	-	the printer last shown in the AMS view
-ams_src_host	web	-	web/pages/page_backend.cpp:/api/ams-source	an address is typed, the scale has a numeric pad
-ams_src_key	web	-	web/pages/page_backend.cpp:/api/ams-source	a key is typed, the scale has a numeric pad
-ams_tmr_yes	device	ui/ams_assign_screen.cpp	-	part of the AMS assignment, follows with section Spools & scale
-ams_window	device	ui/ams_assign_screen.cpp	-	part of the AMS assignment, follows with section Spools & scale
+ams_src_host	internal	-	-	the App Edition has no web pages, kept at its stored value
+ams_src_key	internal	-	-	the App Edition has no web pages, kept at its stored value
 auto_loc_popup	both	registry	registry
 auto_tare	both	registry	registry
 auto_weight	both	registry	registry
-backend_mode	both	ui/backend_screen.cpp:backendApplyMode	web/pages/page_backend.cpp:/api/backend/mode
-backend_prof	both	ui/online_screen.cpp:pending_backend_profile	web/pages/page_backend_online.cpp:/api/backend/online
-bag_weight	both	ui/bag_screen.cpp:saveBagWeight	web/pages/page_config_scale.cpp:/api/bag
-bat_pct	web	-	web/pages/page_config.cpp:/api/batpercent	follows with section Display/Sound
-bb_ams_ask	both	registry	registry
-bb_dried	both	registry	registry
-bb_host	both	ui/spoolman_screen.cpp:backendApplyHost	web/pages/page_backend.cpp:/api/host
-bb_key	web	-	web/pages/page_backend.cpp:/api/bambuddy/key	a key is typed, the scale has a numeric pad
-bcat_chk	internal	-	-	when the Bambu catalogue was last compared
-bp1_auth	web	-	web/pages/page_backend_online.cpp:backendProfileStoreOnline	the second profile's access, typed with its key
-bp1_bind	web	-	web/pages/page_backend_online.cpp:backendProfileStoreOnline	the server a typed key is bound to, set with it
+backend_mode	device	ui/backend_screen.cpp:backendApplyMode	-	the App Edition has no web pages
+backend_prof	device	ui/online_screen.cpp:pending_backend_profile	-	the App Edition has no web pages
+bag_weight	device	ui/bag_screen.cpp:saveBagWeight	-	the App Edition has no web pages
+bat_pct	internal	-	-	the App Edition has no web pages, kept at its stored value
+bb_host	device	ui/spoolman_screen.cpp:backendApplyHost	-	the App Edition has no web pages
+bb_key	internal	-	-	the App Edition has no web pages, kept at its stored value
+bp1_auth	internal	-	-	the App Edition has no web pages, kept at its stored value
+bp1_bind	internal	-	-	the App Edition has no web pages, kept at its stored value
 bp1_for	internal	-	-	which server the second profile belongs to
-bp1_ip	web	-	web/pages/page_backend_online.cpp:backendProfileStoreOnline	an address is typed, the scale has a numeric pad
+bp1_ip	internal	-	-	the App Edition has no web pages, kept at its stored value
 bp1_name	internal	-	-	the second profile's name, set with it
-bp1_secret	web	-	web/pages/page_backend_online.cpp:backendProfileStoreOnline	a key is typed, the scale has a numeric pad
-bp1_user	web	-	web/pages/page_backend_online.cpp:backendProfileStoreOnline	a user name is typed, the scale has a numeric pad
-bp2_auth	web	-	web/pages/page_backend_online.cpp:backendProfileStoreOnline	the online service's access, typed with its key
-bp2_bind	web	-	web/pages/page_backend_online.cpp:backendProfileStoreOnline	the server a typed key is bound to, set with it
-bp2_secret	web	-	web/pages/page_backend_online.cpp:backendProfileStoreOnline	a key is typed, the scale has a numeric pad
-bp2_user	web	-	web/pages/page_backend_online.cpp:backendProfileStoreOnline	a user name is typed, the scale has a numeric pad
+bp1_secret	internal	-	-	the App Edition has no web pages, kept at its stored value
+bp1_user	internal	-	-	the App Edition has no web pages, kept at its stored value
+bp2_auth	internal	-	-	the App Edition has no web pages, kept at its stored value
+bp2_bind	internal	-	-	the App Edition has no web pages, kept at its stored value
+bp2_secret	internal	-	-	the App Edition has no web pages, kept at its stored value
+bp2_user	internal	-	-	the App Edition has no web pages, kept at its stored value
 bright	device	ui/display_screen.cpp	-	follows with section Display/Sound
 cal_factor	device	ui/factor_screen.cpp:saveCalFactor	-	calibrating needs a weight on the scale
 cal_reset	device	registry	-	a confirmation at the scale, no value of its own
-clim_f	device	ui/language_screen.cpp:climateSetFahrenheit	-	follows with section System
-creality	internal	-	-	the on/off switch of an older firmware, read once to move it
-creality_l	internal	-	-	whether a Creality tag has been seen here
-creality_m	both	ui/tag_settings_screen.cpp:tagReadSetMode(TAG_READ_CREALITY	web/pages/page_config.cpp:/api/creality
 cu_write	both	registry	registry
 date_fmt	device	ui/language_screen.cpp	-	follows with section System
 dim_min	device	ui/display_screen.cpp	-	follows with section Display/Sound
-dry_clim	both	ui/drying_reminder_screen.cpp:dryingSetClimate	web/pages/page_drying.cpp:/api/drying
-dry_man_r	both	ui/drying_reminder_screen.cpp	web/pages/page_drying.cpp:/api/drying
-dry_man_y	both	ui/drying_reminder_screen.cpp	web/pages/page_drying.cpp:/api/drying
-dry_mode	both	ui/drying_reminder_screen.cpp	web/pages/page_drying.cpp:/api/drying
-dry_mult_s	web	-	web/pages/page_drying.cpp:/api/drying	part of the table per material, which needs a page
-dry_r_*	web	-	web/pages/page_drying.cpp:/api/drying	part of the table per material, which needs a page
-dry_s_*	web	-	web/pages/page_drying.cpp:/api/drying	part of the table per material, which needs a page
-dry_y_*	web	-	web/pages/page_drying.cpp:/api/drying	part of the table per material, which needs a page
-embed_any	both	registry	registry
 filaman_dev	internal	-	-	the device token FilaMan hands out at registration
-filaman_host	both	ui/spoolman_screen.cpp:backendApplyHost	web/pages/page_backend.cpp:/api/host
-filaman_key	web	-	web/pages/page_backend.cpp:/api/filaman/key	a key is typed, the scale has a numeric pad
+filaman_host	device	ui/spoolman_screen.cpp:backendApplyHost	-	the App Edition has no web pages
+filaman_key	internal	-	-	the App Edition has no web pages, kept at its stored value
 first_boot	internal	-	-	whether the first setup has run
-flm_autolink	both	registry	registry
-flm_btags	device	ui/filaman_fields_screen.cpp	-	follows with the Backend page
-flm_extid	device	ui/filaman_fields_screen.cpp	-	follows with the Backend page
-flm_fields	device	registry	-	a registry row without a value: opens the field screen, the web row names the scale
-flm_tagless	both	registry	registry
-flm_write	both	registry	registry
 fuel_full	internal	-	-	the battery gauge's learnt full charge
 fuel_seen	internal	-	-	whether a battery gauge has ever answered
 fw_since	internal	-	-	when the running firmware was installed
 fw_ver	internal	-	-	the firmware version seen at the last boot
-gh_prerelease	both	ui/ota_github.cpp	web/pages/page_firmware.cpp:pre=
+gh_prerelease	device	ui/ota_github.cpp	-	the App Edition has no web pages
 hw_uid_write	both	registry	registry
 ip_bar_mode	device	ui/wifi_info.cpp	-	follows with section Connection
 lang	device	ui/language_screen.cpp	-	follows with section System
 lang_set	internal	-	-	whether a language has been chosen at first setup
-list_limit	web	-	web/pages/page_config.cpp:/api/listlimit	follows with section Spools & scale
-loc_limit	web	-	web/pages/page_config.cpp:/api/loclimit	follows with section Spools & scale
+list_limit	internal	-	-	the App Edition has no web pages, kept at its stored value
+loc_limit	internal	-	-	the App Edition has no web pages, kept at its stored value
 log_clr_seq	internal	-	-	counts cleared logs
-log_dest	web	-	web/pages/page_logs.cpp:/api/logdest	the log is read in the browser
-log_lvl	web	-	web/pages/page_logs.cpp:/api/loglevel	the log is read in the browser
-lu_mode	both	ui/last_used_screen.cpp	web/pages/page_config_scale.cpp:/api/lumode
-mdns_host	web	-	web/pages/page_config.cpp:/api/hostname	a name is typed, the scale has a numeric pad
-mdns_on	web	-	web/pages/page_config.cpp:/api/mdns	beside the name it applies to
-net_domain	web	-	web/pages/page_config.cpp:/api/hostname	part of the name
-nfc_wake_on	web	-	web/pages/page_config.cpp:/api/nfcwake	needs the reset wire checked first, follows with section Display/Sound
+log_dest	internal	-	-	the App Edition has no web pages, kept at its stored value
+log_lvl	internal	-	-	the App Edition has no web pages, kept at its stored value
+lu_mode	device	ui/last_used_screen.cpp	-	the App Edition has no web pages
+mdns_host	internal	-	-	the App Edition has no web pages, kept at its stored value
+mdns_on	internal	-	-	the App Edition has no web pages, kept at its stored value
+net_domain	internal	-	-	the App Edition has no web pages, kept at its stored value
+nfc_wake_on	internal	-	-	the App Edition has no web pages, kept at its stored value
 off_min	device	ui/display_screen.cpp	-	follows with section Display/Sound
-opt_wr_weight	both	ui/tag_settings_screen.cpp	web/pages/page_tags_opts.cpp:/api/tagopts
 osm_tag	internal	-	-	the tag field of an older firmware, read once to move it
 pn7160tune	internal	-	-	reader tuning, set from the maintenance tools
 rst_boots	internal	-	-	NFC reset bookkeeping
@@ -107,21 +80,16 @@ rst_due_at	internal	-	-	NFC reset bookkeeping
 rst_never	internal	-	-	NFC reset bookkeeping
 rst_ok	internal	-	-	NFC reset bookkeeping
 rst_recov	internal	-	-	NFC reset bookkeeping
-scale_fitted	both	registry	web/pages/page_config.cpp:/api/scalefitted
+scale_fitted	both	registry	registry
 sd_log	internal	-	-	the log switch of an older firmware, read once to move it
-set_name	web	-	web/pages/page_backend_sets.cpp:serverSetRename	a name is typed, the scale has a numeric pad
+set_name	internal	-	-	the App Edition has no web pages, kept at its stored value
 setup_fresh	internal	-	-	a first setup runs, so its end takes the backend's colours
 setup_resume	internal	-	-	where an interrupted first setup picks up
 sleep_min	device	ui/display_screen.cpp	-	follows with section Display/Sound
-sm_ams_ask	both	registry	registry
-sm_ams_loc	both	registry	registry
-sm_auth	web	-	web/pages/page_backend.cpp:backendApplyAuth	the Spoolman access, typed with its key
-sm_bind	web	-	web/pages/page_backend.cpp:backendApplyAuth	the server a typed key is bound to, set with it
-sm_secret	web	-	web/pages/page_backend.cpp:backendApplyAuth	a key is typed, the scale has a numeric pad
-sm_user	web	-	web/pages/page_backend.cpp:backendApplyAuth	a user name is typed, the scale has a numeric pad
-snapmaker	internal	-	-	the on/off switch of an older firmware, read once to move it
-snapmaker_l	internal	-	-	whether a Snapmaker tag has been seen here
-snapmaker_m	both	ui/tag_settings_screen.cpp:tagReadSetMode(TAG_READ_SNAPMAKER	web/pages/page_config.cpp:/api/snapmaker
+sm_auth	internal	-	-	the App Edition has no web pages, kept at its stored value
+sm_bind	internal	-	-	the App Edition has no web pages, kept at its stored value
+sm_secret	internal	-	-	the App Edition has no web pages, kept at its stored value
+sm_user	internal	-	-	the App Edition has no web pages, kept at its stored value
 snd_ask	device	ui/display_screen.cpp	-	follows with section Display/Sound
 snd_att	device	ui/display_screen.cpp	-	follows with section Display/Sound
 snd_chime	device	ui/display_screen.cpp	-	follows with section Display/Sound
@@ -136,42 +104,39 @@ sp_fields	device	registry	-	a registry row without a value: opens the field scre
 spool_mine	internal	-	-	which spools this scale created
 spool_recent0	internal	-	-	the spools picked last, offered first in the options popup
 spool_recent1	internal	-	-	the spools picked last, offered first in the options popup
-spoolman_ip	both	ui/spoolman_screen.cpp:backendApplyHost	web/pages/page_backend.cpp:/api/host
+spoolman_ip	device	ui/spoolman_screen.cpp:backendApplyHost	-	the App Edition has no web pages
 tag2_ask	both	registry	registry
 tag_comp	device	ui/tag_companion_screen.cpp	-	follows with the Backend page
 tag_field	device	ui/tag_field_screen.cpp	-	follows with the Backend page
 tag_mv27	internal	-	-	marks a tag field move of an older firmware as done
-tag_read	both	registry	web/pages/page_config.cpp:/api/creality	a row for two keys (creality_m, snapmaker_m), no key of its own
-tagmism_ask	both	ui/tag_settings_screen.cpp	web/pages/page_tags_opts.cpp:/api/tagopts
-tagwr_mode	both	ui/tag_settings_screen.cpp	web/pages/page_tags_opts.cpp:/api/tagopts
+tagmism_ask	device	ui/tag_settings_screen.cpp	-	the App Edition has no web pages
+tagwr_mode	device	ui/tag_settings_screen.cpp	-	the App Edition has no web pages
 tagwrite_ask	internal	-	-	the write switch of an older firmware, read once to move it
-tagwrite_fmt	both	ui/tag_settings_screen.cpp	web/pages/page_tags_opts.cpp:/api/tagopts
-tls_insec	web	-	web/pages/page_backend.cpp:/api/tls	beside the address it applies to
-tls_keep	web	-	web/pages/page_backend.cpp:/api/tlskeep	beside the address it applies to
-tt_wr_weight	both	ui/tag_settings_screen.cpp	web/pages/page_tags_opts.cpp:/api/tagopts
+tls_insec	internal	-	-	the App Edition has no web pages, kept at its stored value
+tls_keep	internal	-	-	the App Edition has no web pages, kept at its stored value
 tw_unfinished	internal	-	-	a tag write cut off by a restart
-tz	both	ui/timezone_screen.cpp:timeZoneSet	web/pages/page_config.cpp:/api/timezone
-ui_accent	web	-	web/pages/page_theme.cpp:/api/theme	colours are picked in the browser
-ui_follow	web	-	web/pages/page_theme.cpp:/api/theme	colours are picked in the browser
-ui_gain	web	-	web/pages/page_config.cpp:/api/gain	follows with section Display/Sound
-ui_theme	web	-	web/pages/page_theme.cpp:/api/theme	colours are picked in the browser
-ui_tone	web	-	web/pages/page_theme.cpp:/api/theme	colours are picked in the browser
-ui_tone_str	web	-	web/pages/page_theme.cpp:/api/theme	colours are picked in the browser
-ui_web_os	web	-	web/pages/page_theme.cpp:/api/theme/web	a setting of the browser page itself
+tz	device	ui/timezone_screen.cpp:timeZoneSet	-	the App Edition has no web pages
+ui_accent	internal	-	-	the App Edition has no web pages, kept at its stored value
+ui_follow	internal	-	-	the App Edition has no web pages, kept at its stored value
+ui_gain	internal	-	-	the App Edition has no web pages, kept at its stored value
+ui_theme	internal	-	-	the App Edition has no web pages, kept at its stored value
+ui_tone	internal	-	-	the App Edition has no web pages, kept at its stored value
+ui_tone_str	internal	-	-	the App Edition has no web pages, kept at its stored value
+ui_web_os	internal	-	-	the App Edition has no web pages, kept at its stored value
 unk_ask	both	registry	registry
 upd_check	device	ui/ota_github.cpp	-	follows with section System
 upd_last	internal	-	-	when updates were last looked for
 upd_sha	internal	-	-	the update last found
 upd_ver	internal	-	-	the update last found
-wake_load	web	-	web/pages/page_config.cpp:/api/wakeload	follows with section Display/Sound
+wake_load	internal	-	-	the App Edition has no web pages, kept at its stored value
 web_config	device	ui/web_screen.cpp:webSetConfigEnabled	-	the web gates open only at the scale, on purpose
 web_maint	device	ui/web_screen.cpp:webSetMaintenanceEnabled	-	the web gates open only at the scale, on purpose
 web_master	device	ui/web_screen.cpp:webSetMasterEnabled	-	the web gates open only at the scale, on purpose
 web_pass	device	ui/web_screen.cpp:webSetPassword	-	the web gates open only at the scale, on purpose
 whole_gram	both	registry	registry
-wifi_pass	both	ui/wifi_pass_screen.cpp:wifiSetupSubmitPassword	web/pages/page_config_wifi.cpp:/api/wifi/try
-wifi_ssid	both	ui/wifi_setup_screen.cpp:wifiSetupConnectWith	web/pages/page_config_wifi.cpp:/api/wifi/try
-wk_*	both	ui/wifi_saved_screen.cpp:wifiKnownForgetSsid	web/pages/page_config_wifi.cpp:wifiKnownForgetSsid
+wifi_pass	device	ui/wifi_pass_screen.cpp:wifiSetupSubmitPassword	-	the App Edition has no web pages
+wifi_ssid	device	ui/wifi_setup_screen.cpp:wifiSetupConnectWith	-	the App Edition has no web pages
+wk_*	device	ui/wifi_saved_screen.cpp:wifiKnownForgetSsid	-	the App Edition has no web pages
 wk_n	internal	-	-	how many networks are remembered, kept with the list
 zero_offset	device	ui/factor_screen.cpp:saveTareOffset	-	set while calibrating
 
@@ -184,13 +149,10 @@ zero_offset	device	ui/factor_screen.cpp:saveTareOffset	-	set while calibrating
 #          named table and a new snprintf() key prefix fail until listed.
 # @wrapper a function of the file that passes its first argument on as the
 #          key: path, function, why. Its calls with a literal count as keys.
-@site	services/app_settings.cpp	key	dry_y_*,dry_r_*,dry_s_*	the drying table per material, keys built per material
-@site	web/pages/page_drying.cpp	key	dry_y_*,dry_r_*,dry_s_*	the drying table per material, keys built per material
 @site	services/backend.cpp	k.ip,k.auth,k.user,k.secret,k.bind,backendProfileKeys(p.id	KEYS.ip,KEYS.auth,KEYS.user,KEYS.secret,KEYS.bind	the keys of the active profile (services/backend_profiles.cpp)
 @site	services/backend_profiles.cpp	KEYS[BP_OTHER].ip,backendProfileKeys(id	KEYS.ip,KEYS.auth,KEYS.user,KEYS.secret,KEYS.bind	one set of keys per profile
 @site	services/server_sets.cpp	keyOf(i,keyOf(SLOT_NAME,keyOf(SLOT_PROFILE,keyOf(SLOT_SM_AUTH,s.active,s.parked	SLOTS.active,SLOTS.parked	every key of a server set, active and parked
 @site	services/settings_registry.cpp	s.id	-	the registry's own ids, each a row of this list
-@site	services/tag_read_mode.cpp	f.mode_key,f->mode_key,f.seen_key,f->seen_key,f.switch_key	s_families.mode_key,s_families.seen_key,s_families.switch_key	one set of keys per tag family
 @site	services/wifi_known.cpp	ks,kp	wk_*	one SSID and password per remembered network
 @site	ui/display_screen.cpp	key,row.key	SOUND_ROWS.key	saveBool() below, fed from the sound table
 @wrapper	ui/display_screen.cpp	saveBool	the sound switches save through it

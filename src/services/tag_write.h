@@ -4,49 +4,12 @@
 
 enum TagFormat : uint8_t {
   TAG_FMT_ACE = 0,        // Anycubic ACE: raw pages, read by the ACE itself
-  TAG_FMT_OPENSPOOL = 1,  // OpenSpool: NDEF application/json, what FilaMan resolves
   TAG_FMT_ERASE = 2,      // zero the data pages
-  // The same record under FilaMan's own protocol name. Their server offers the
-  // choice between the two names and builds identical fields for both, so this
-  // differs from OpenSpool in one string and nothing else. It exists so a tag
-  // can be labelled the way a FilaMan installation expects to find it.
-  TAG_FMT_FILAMAN = 3,
-  // Creality CFS: the encrypted record on a 4 byte MIFARE Classic tag, keyed
-  // to its UID. Never a setting: offered after a blank MIFARE tag was linked
-  // while Creality tags are on, on the tag card and on the tag page. A tag
-  // that holds something is only written after a question about it.
-  TAG_FMT_CREALITY = 4,
-  // TigerTag: raw pages 4 to 0x27 of an NTAG with 144 bytes or more, read by
-  // the TigerTag apps, scales and the printers that speak it.
-  TAG_FMT_TIGERTAG = 5,
 };
 
-// True for the formats that go on the tag as an NDEF JSON record.
-#define TAG_FMT_IS_NDEF(f)  ((f) == TAG_FMT_OPENSPOOL || (f) == TAG_FMT_FILAMAN)
-
-// What a tag has to hold before an NDEF record is worth attempting. The record
-// is around 150 to 190 bytes depending on how long the brand and material
-// names are, plus the TLV wrapper - so an NTAG213 with 144 bytes of user
-// memory can never take one, and the only thing offering it there produces is
-// "OpenSpool needs 176 bytes, this tag holds 144".
-//
-// A floor, not a promise: a tag above it can still be too small for a
-// particularly long record, and that write reports what happened as before.
-// NTAG215 (496) and NTAG216 (872) clear it with room to spare. Those are the
-// sizes the capability container reports, the NDEF area rather than the chip.
-#define TAGWRITE_NDEF_MIN_BYTES  176
-// A TigerTag takes pages 4 to 0x27, the whole of an NTAG213.
-#define TAGWRITE_TIGERTAG_BYTES  144
-
 // Whether a write in this format is worth offering on a tag reporting this
-// many bytes. An NDEF record needs the floor above; a tag reporting nothing
-// is not ruled out, the write says what happened. A TigerTag writes fixed
-// pages, which on a smaller chip are its configuration: no size, no offer.
-inline bool tagFormatFitsBytes(uint8_t fmt, uint16_t bytes) {
-  if (fmt == TAG_FMT_TIGERTAG) return bytes >= TAGWRITE_TIGERTAG_BYTES;
-  if (TAG_FMT_IS_NDEF(fmt)) return bytes == 0 || bytes >= TAGWRITE_NDEF_MIN_BYTES;
-  return true;
-}
+// many bytes. ACE fits every NTAG.
+inline bool tagFormatFitsBytes(uint8_t, uint16_t) { return true; }
 
 // The format's name for a log line or a status text. Plain ASCII and not
 // translated - these are protocol names, and this file cannot include lang.h
@@ -78,30 +41,6 @@ enum TagWriteResult : uint8_t {
 typedef void (*TagWriteProgressFn)(uint16_t done, uint16_t total);
 void tagWriteSetProgress(TagWriteProgressFn fn);
 
-// For the next MIFARE write only (Creality CFS and whatever follows it in
-// services/mifare_formats.cpp): the UID it is meant for ("6E:C6:DB:4F", empty
-// for any), and a callback while it waits for a tag that does not answer to
-// be put back - MIFARE_WAIT_BEGIN once, then MIFARE_WAIT_TICK about every
-// 150 ms, and MIFARE_WAIT_OVER when the tag is back. Both are used by one
-// write and then forgotten.
-// overwrite: the tag may already carry the format (an own tag whose spool
-// changed, or an original on a refilled spool); only on an explicit answer.
-void tagWriteMifareTarget(const char* uid_str, void (*wait)(int phase, int seconds_left), bool overwrite = false);
-
-// True for the formats written to a 4 byte MIFARE Classic tag.
-bool tagFormatIsMifare(uint8_t fmt);
-
-// Compares the Creality tag on the reader (as last read) with what the spool
-// in Spoolman would put on it now. own: the UID is in the spool's nfc_uid,
-// so a scale wrote it. differs: anything but the date is different. False
-// when it could not be decided (no record for that UID, spool not fetched).
-// Fetches the spool: loop task only.
-// serial_only: a foreign tag that describes the same filament and lacks only
-// the spool id in its serial - an original Creality tag on a spool that is
-// now in Spoolman. CFSync needs the id there to link the CFS slot.
-bool tagCrealityCheck(int spool_id, const char* uid_str, bool* own, bool* differs,
-                      bool* serial_only = nullptr);
-
 // Parks a request. The write itself runs in tagWriteTick(): the NFC bus
 // belongs to the main poll, and a handler that wrote from inside its request
 // would hold the loop for the whole write with the browser waiting on it.
@@ -129,9 +68,6 @@ bool tagWriteRequestFor(int spool_id, TagFormat fmt, const char* uid_expected);
 // tag that holds something (cfs_offer_rules.h). linked: tag_link.cpp bound the
 // tag to the spool just before, which the report then says. No wait for a
 // tag that stops answering: nothing on the device would say what it waits for.
-bool tagWriteRequestCfs(int spool_id, const char* uid, bool overwrite, bool linked);
-// The tag page's erase of a CFS tag, bound to uid the same way.
-bool tagWriteRequestCfsErase(const char* uid);
 void tagWriteTick();
 
 // The same write without the detour through the parking slot: fetches the
@@ -144,26 +80,6 @@ bool tagWriteSpoolNow(int spool_id, TagFormat fmt);
 // from what that poll already found, so it never competes with it for the
 // reader. Both UI paths ask before they offer to write.
 bool tagIsWritableNtag();
-
-// Parks a scan trigger from FilaMan. The tag on the reader is sent back on
-// the next tick, or the request expires.
-void tagScanRequest();
-
-// FilaMan's write trigger can carry the tag contents as an OpenSpool record.
-// They are parked until the user confirms on the device: the server decided
-// what goes on the tag, not the scale. Two fields are corrected on the way in,
-// because FilaMan describes the spool for its own protocol rather than for the
-// tag - spool_id and location_id are dropped, and sm_id is added, which is
-// what points a written tag back at the spool.
-// spool_id is the request's own id, used for that sm_id.
-void tagRemotePayloadSet(const char *json, int spool_id);
-bool tagRemotePayloadPending();
-bool tagWriteRemotePayload();
-
-// The format the next write will produce, for the question on the screen:
-// whatever protocol name the parked record carries, "OpenSpool" when there is
-// none, because that is what the scale builds for itself.
-const char* tagRemotePayloadProtocol();
 
 // The spool a write just linked, handed over once and then forgotten. The
 // display should show what the tag on the reader now points at, but this file
@@ -213,7 +129,6 @@ const TagWriteReport* tagWriteReportData();
 // these rather than touching the reader itself: its page reads would race the
 // main NFC poll and come back with fields missing.
 const char* tagCachedUid();
-const char* tagCachedKind();
 // What tagCachedKind() says, as a number, for the translated web page.
 enum TagKind : uint8_t {
   TAG_KIND_NONE   = 0,
@@ -222,18 +137,11 @@ enum TagKind : uint8_t {
   TAG_KIND_VICINITY = 3, // 8 byte ISO 15693 UID (PN7160), read-only: OpenPrintTag
 };
 uint8_t     tagCachedKindCode();
-const char* tagCachedContent();
-const char* tagCachedRaw();
 // User memory of the tag on the reader, 0 when there is none or it reports no
 // size. Read on the loop task with everything else, so a web handler can ask
 // without touching the reader.
 uint16_t    tagCachedBytes();
 
-// How much room a record of this length needs once it is wrapped in the NDEF
-// TLV and rounded up to whole pages. The write and the preview both go through
-// this, so the page can turn "it did not fit" into "it will not fit" before
-// anything is written.
-size_t      tagNdefSizeFor(size_t json_len);
 // linked receives the UID the spool is already bound to, from any of the tag
 // fields or from Spoolman's relation, normalised to plain hex - and only when
 // that is a different tag than the one on the reader. Empty means "nothing to
@@ -291,11 +199,6 @@ struct TagInfo {
   char     batch[4];
 };
 
-// Serialises a TagInfo as a JSON object, omitting fields the format lacks.
-// A Bambu tag with a catalog hit is the longest, a little over 400 bytes.
-#define TAG_INFO_JSON_MAX  512
-void tagInfoJson(const TagInfo *ti, char *out, size_t out_len);
-
 // Last complete read of the tag on the reader. fmt is empty when there is none.
 const TagInfo* tagCachedInfo();
 
@@ -305,12 +208,8 @@ const TagInfo* tagCachedInfo();
 // NFC poll is the one that does, and it is what the cache reads from anyway.
 void tagReadInfoNow();
 
-// True when the cached read holds a record worth showing: a format that was
-// recognised, rather than an empty tag or bytes nothing could make sense of.
-// NTAG records only. A Bambu or Snapmaker tag is in the cache for the pages
-// that show it, but every caller of this means a record the scale wrote or
-// can write, and the FilaMan scan answers a Bambu tag from g_tag instead.
-bool tagCachedHasRecord();
+// True when the cached read holds an ACE record worth showing.
+bool tagCachedHasRecord();bool tagCachedHasRecord();
 
 // Whether the record on the tag disagrees with the spool it is bound to.
 // want receives what that spool would put on a tag right now, so the caller can

@@ -11,14 +11,10 @@
 
 #include "hardware/sd_logger.h"
 #include "hardware/sound.h"
-#include "services/ams_assign.h"
-#include "services/ams_pick.h"
 #include "services/auto_weight_state.h"
 #include "services/prefs_store.h"
 #include "services/spoolman_actions.h"
-#include "services/tag_tiger.h"
 #include "services/tag_write.h"
-#include "dried_action.h"
 #include "more_info_screen.h"
 #include "app/deferred_actions.h"
 #include "app/id_spool.h"
@@ -129,8 +125,6 @@ void handleConfirmPopupDeferredActions() {
       // reports the same weight once more, which is the only way to open the
       // window. The cap check cannot interfere: it is BamBuddy only and
       // amsAskActive() requires FilaMan.
-      if (amsAskActive()) amsNoteMeasurement(sm_id, s_job_value, s_job_gross, true);
-      if (amsPickActive()) amsPickNote(sm_id, sm_filament_name);
       break;
     }
     case CJ_INITIAL:
@@ -179,7 +173,7 @@ static void askFreeTag() {
   if (smBoundUidCount() == 0 && !tag_present) return;
   s_free_tag_spool_id = sm_id;
   char msg[224];
-  const bool erase = tagIsWritableNtag() && tagCachedHasRecord() && !tagOnReaderIsMakersTiger();
+  const bool erase = tagIsWritableNtag() && tagCachedHasRecord();
   snprintf(s_free_tag_uid, sizeof(s_free_tag_uid), "%s", erase ? tagCachedUid() : "");
   snprintf(msg, sizeof(msg), erase ? "%s\n\n%s" : "%s", T(STR_FREE_TAG_ASK),
            T(STR_FREE_TAG_ERASE_LINE));
@@ -525,7 +519,6 @@ void showConfirmPopup(const char* msg, int action) {
   lv_obj_add_event_cb(btn_ja, [](lv_event_t *e) {
     int act = confirm_action;
     closeConfirmPopup();
-    if (act == 1) btn_dried_cb(nullptr);
     if (act == 3) s_job = CJ_ARCHIVE;
     // 7 = release the tag of the spool just archived. Flags only.
     if (act == 7) freeTagConfirmed();

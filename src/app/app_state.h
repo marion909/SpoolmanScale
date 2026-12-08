@@ -8,13 +8,13 @@
 #include "services/spool_link_rules.h"
 #include "services/tag_uid.h"   // CARD_UIDS_MAX
 #include "services/tare_chain.h"  // TareSource
+#include "services/tag_data.h"
 
 #include <Arduino.h>
 #include <Wire.h>
 #include <lvgl.h>
 
 #include "app_config.h"
-#include "bambu/bambu_tag.h"
 
 extern int bright_normal;
 extern int dim_timeout_ms;
@@ -45,7 +45,7 @@ extern bool setup_active;
 extern bool nfc_ok;
 extern bool scl_ok;
 
-extern BambuTagData g_tag;
+extern TagData g_tag;
 extern bool g_tag_ready;
 extern bool g_tag_displayed;
 extern unsigned long g_tag_shown_ms;
@@ -58,13 +58,7 @@ extern lv_obj_t *scr_settings;
 extern lv_obj_t *scr_wifi;
 extern lv_obj_t *scr_backend;
 extern lv_obj_t *scr_online;
-extern lv_obj_t *scr_filaman_options;
-extern lv_obj_t *scr_ams_assign;
-extern lv_obj_t *scr_filaman_fields;
-extern lv_obj_t *scr_bambuddy_options;
-extern lv_obj_t *scr_bambuddy_dried;
 extern lv_obj_t *scr_tagwrite;   // writing a tag after a link
-extern lv_obj_t *scr_tagread;    // which MIFARE tag families are read
 extern lv_obj_t *scr_picker;     // a one-of-several picker (ui/option_picker.h)
 extern lv_obj_t *scr_timezone;
 extern lv_obj_t *scr_spoolman_options;
@@ -84,7 +78,6 @@ extern lv_obj_t *scr_bluetooth;
 extern lv_obj_t *scr_ble_devices;
 extern lv_obj_t *scr_printer;
 extern lv_obj_t *scr_scale_sub;
-extern lv_obj_t *scr_drying_reminder;
 extern lv_obj_t *scr_display;
 extern lv_obj_t *scr_system;
 extern lv_obj_t *scr_ota;

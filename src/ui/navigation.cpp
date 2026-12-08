@@ -9,7 +9,6 @@
 
 #include "hardware/display_power.h"
 #include "hardware/sd_logger.h"
-#include "ui/ams_view.h"
 #include "ui/confirm_popup.h"
 #include "ui/connection_screen.h"
 #include "ui/extra_fields_screen.h"
@@ -32,7 +31,6 @@
 #include "ui/main_screen_helpers.h"
 #include "ui/header_status.h"
 #include "ui/settings_screen.h"
-#include "ui/climate_screen.h"
 #include "ui/spool_flow.h"
 #include "ui/spool_id_pad.h"
 #include "ui/tag_view.h"
@@ -50,8 +48,6 @@ void hideAllOverlays() {
       visible_count, scr_more_info ? "yes(will delete)" : "no");
   }
 
-  // Built on demand and never only hidden, like the more-info screen.
-  closeClimateScreen();
 
   if (scr_more_info) {
     if (sd_verbose) logSD("[verbose] hideAllOverlays: deleting scr_more_info");
@@ -64,7 +60,6 @@ void hideAllOverlays() {
   if (scr_settings)    lv_obj_add_flag(scr_settings,    LV_OBJ_FLAG_HIDDEN);
   if (scr_connection)  lv_obj_add_flag(scr_connection,  LV_OBJ_FLAG_HIDDEN);
   if (scr_scale_sub)   lv_obj_add_flag(scr_scale_sub,   LV_OBJ_FLAG_HIDDEN);
-  if (scr_drying_reminder) lv_obj_add_flag(scr_drying_reminder, LV_OBJ_FLAG_HIDDEN);
   if (scr_display)     lv_obj_add_flag(scr_display,     LV_OBJ_FLAG_HIDDEN);
   if (scr_system)      lv_obj_add_flag(scr_system,      LV_OBJ_FLAG_HIDDEN);
   if (scr_web)         lv_obj_add_flag(scr_web,         LV_OBJ_FLAG_HIDDEN);
@@ -78,13 +73,7 @@ void hideAllOverlays() {
   if (scr_lastused)    lv_obj_add_flag(scr_lastused,    LV_OBJ_FLAG_HIDDEN);
   if (scr_backend)     lv_obj_add_flag(scr_backend,     LV_OBJ_FLAG_HIDDEN);
   if (scr_online)      lv_obj_add_flag(scr_online,      LV_OBJ_FLAG_HIDDEN);
-  if (scr_filaman_options) lv_obj_add_flag(scr_filaman_options, LV_OBJ_FLAG_HIDDEN);
-  if (scr_ams_assign)      lv_obj_add_flag(scr_ams_assign, LV_OBJ_FLAG_HIDDEN);
-  if (scr_filaman_fields)  lv_obj_add_flag(scr_filaman_fields, LV_OBJ_FLAG_HIDDEN);
-  if (scr_bambuddy_options) lv_obj_add_flag(scr_bambuddy_options, LV_OBJ_FLAG_HIDDEN);
-  if (scr_bambuddy_dried) lv_obj_add_flag(scr_bambuddy_dried, LV_OBJ_FLAG_HIDDEN);
   if (scr_tagwrite)       lv_obj_add_flag(scr_tagwrite,       LV_OBJ_FLAG_HIDDEN);
-  if (scr_tagread)        lv_obj_add_flag(scr_tagread,        LV_OBJ_FLAG_HIDDEN);
   if (scr_picker)         lv_obj_add_flag(scr_picker,         LV_OBJ_FLAG_HIDDEN);
   if (scr_timezone)    lv_obj_add_flag(scr_timezone,    LV_OBJ_FLAG_HIDDEN);
   if (scr_spoolman_options) lv_obj_add_flag(scr_spoolman_options, LV_OBJ_FLAG_HIDDEN);
@@ -105,7 +94,6 @@ void hideAllOverlays() {
   if (scr_wifi_portal) lv_obj_add_flag(scr_wifi_portal, LV_OBJ_FLAG_HIDDEN);
   hideSpoolFlowOverlays();
   hideMoreInfoOverlays();
-  hideAmsViewOverlays();
   hideLanguageScreen();
   // The dialogs that used to be locals of whichever callback built them, so
   // nothing outside could reach them and a navigation left them standing over
@@ -138,7 +126,6 @@ void deleteOtaScreens() {
 // carries a pointer the loop can still write goes through a close helper that
 // drops the pointer with the screen.
 static void deleteSecondaryScreens() {
-  closeClimateScreen();
   closeWifiInfoScreen();
   closeConnectionScreen();
   closeWifiMenuScreen();
@@ -170,7 +157,6 @@ void showMainScreen() {
   // rather than outliving it.
   if (scr_scale_sub)   { scaleSubScrollForget();
                          lv_obj_del(scr_scale_sub);   scr_scale_sub   = nullptr; }
-  if (scr_drying_reminder) { lv_obj_del(scr_drying_reminder); scr_drying_reminder = nullptr; }
   if (scr_display)     { lv_obj_del(scr_display);     scr_display     = nullptr; }
   if (scr_system)      { lv_obj_del(scr_system);      scr_system      = nullptr; }
   lbl_fw_badge = nullptr;        // sat on the Firmware row, same
@@ -180,16 +166,9 @@ void showMainScreen() {
   lbl_factor_cal_weight = nullptr;
   numPadClose();
   closeSpoolOptions();
-  if (scr_filaman_options) { lv_obj_del(scr_filaman_options); scr_filaman_options = nullptr; }
-  if (scr_ams_assign)      { lv_obj_del(scr_ams_assign);      scr_ams_assign      = nullptr; }
-  destroyAmsView();
-  if (scr_filaman_fields)  { lv_obj_del(scr_filaman_fields);  scr_filaman_fields  = nullptr; }
   if (scr_spoolman_options) { lv_obj_del(scr_spoolman_options); scr_spoolman_options = nullptr; }
   if (scr_tag_comp)        { lv_obj_del(scr_tag_comp);        scr_tag_comp        = nullptr; }
-  if (scr_bambuddy_options) { lv_obj_del(scr_bambuddy_options); scr_bambuddy_options = nullptr; }
-  if (scr_bambuddy_dried)  { lv_obj_del(scr_bambuddy_dried);  scr_bambuddy_dried  = nullptr; }
   if (scr_tagwrite)        { lv_obj_del(scr_tagwrite);        scr_tagwrite        = nullptr; }
-  if (scr_tagread)         { lv_obj_del(scr_tagread);         scr_tagread         = nullptr; }
   if (scr_picker)          { lv_obj_del(scr_picker);          scr_picker          = nullptr; }
   if (scr_lastused)    { lv_obj_del(scr_lastused);    scr_lastused    = nullptr; }
   if (scr_welcome)     { lv_obj_del(scr_welcome);     scr_welcome     = nullptr; }

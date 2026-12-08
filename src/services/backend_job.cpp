@@ -8,7 +8,6 @@
 #include "services/backend_api.h"
 #include "services/http_progress.h"
 #include "services/worker_heap.h"
-#include "web/web_jobs.h"
 
 // The priority and core of the web jobs, for the same reasons: the task sits
 // below the loop so the display keeps its share, and it lives on the other
@@ -163,8 +162,7 @@ bool backendJobStartList(bool allow_archived, const JsonDocument* filter,
 BackendJobState backendJobState() { return s_state; }
 
 bool backendListBusy() {
-  return s_state == BJS_RUNNING ||
-         (webJobState() == WJS_RUNNING && webJobKind() == WJ_SPOOLS);
+  return s_state == BJS_RUNNING;
 }
 
 size_t backendJobBytes() { return s_bytes; }

@@ -204,7 +204,7 @@ void maybeStartCheck() {
   if (!wifi_ok) return;
   if (s_task_running) return;
   // Never a second TLS connection while an image is being written.
-  if (gh_flash_active || otaWebUploadActive()) return;
+  if (gh_flash_active) return;
   // Signed difference, so this survives the millis() wrap after 49 days.
   if ((long)(millis() - s_due_ms) < 0) return;
 

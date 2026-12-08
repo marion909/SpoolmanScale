@@ -6,10 +6,9 @@
 
 #include "app/app_state.h"
 #include "app_config.h"
-#include "bambu/bambu_catalog.h"
-#include "bambu/material_match.h"
 #include "hardware/sd_logger.h"
 #include "services/spool_color.h"
+#include "bambu/material_match.h"
 
 // A Bambu support tag names what it holds up: "Support for PLA", "Support
 // For PLA/PETG", "Support for ABS", "Support For PA/PET". Spoolman keeps the
@@ -81,10 +80,6 @@ TagSpoolVerdict tagSpoolCompare(const char* tag_material, const char* tag_color_
 void tagSpoolTagArticle(char* out, size_t out_size) {
   if (!out || !out_size) return;
   out[0] = '\0';
-  if (strlen(g_tag.tray_uuid) != 32) return;
-  BambuCatalogHit hit;
-  if (bambuCatalogFind(g_tag.material_id, g_tag.material_variant_id, g_tag.color, &hit))
-    snprintf(out, out_size, "%s", hit.article);
 }
 
 TagSpoolVerdict tagSpoolCompareTag(JsonObjectConst spool) {

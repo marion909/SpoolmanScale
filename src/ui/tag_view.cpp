@@ -7,10 +7,8 @@
 #include "app/app_state.h"
 #include "app/deferred_actions.h"
 #include "hardware/sd_logger.h"
-#include "services/cfs_offer.h"
 #include "services/tag_write.h"
 #include "services/user_options.h"
-#include "tigertag/tigertag_tag.h"
 #include "tag_write_popup.h"
 #include "theme.h"
 #include "ui_common.h"
@@ -94,13 +92,6 @@ static void snapshot(Shown* s) {
   // memcpy rather than assignment: the whole struct is compared with memcmp,
   // padding included, and the cache clears its padding before it fills.
   memcpy(&s->info, tagCachedInfo(), sizeof(s->info));
-  // The cache calls a MIFARE tag with nothing to decode "unsupported", which
-  // the card words as read only. One known to be empty - a blank sticker, or
-  // a CFS tag erased - is blank here, and the write below is offered for it.
-  // The same rule the tag page uses (services/cfs_offer).
-  char shown[sizeof(s->info.fmt)];
-  cfsShownFormat(s->uid, s->kind, s->info.fmt, shown, sizeof(shown));
-  snprintf(s->info.fmt, sizeof(s->info.fmt), "%s", shown);
   s->reader_ok = nfc_ok;
   s->found     = sm_found && sm_id > 0;
   s->spool_id  = s->found ? sm_id : 0;
@@ -411,11 +402,6 @@ static void placeTagWords(Grid& g, const TagInfo& i) {
   place(g, T(STR_TV_BATCH), i.batch);
   place(g, T(STR_TV_WORKGROUP), i.workgroup);
   place(g, T(STR_TV_PROPS), i.props, true);
-  // The display's fonts draw ASCII and the Latin-1 letters; an emoji on the
-  // tag would be a box.
-  char msg[sizeof(i.message)];
-  tigerMessageForDisplay(i.message, msg, sizeof(msg));
-  place(g, T(STR_TV_MESSAGE), msg, true);
 }
 
 static void buildGrid(lv_obj_t* box, const Shown& s) {
@@ -487,15 +473,6 @@ static lv_obj_t* button(lv_obj_t* box, int x, const char* text, bool danger,
   return b;
 }
 
-// A MIFARE tag the CFS write can take, with Creality tags switched on: one
-// that already carries a CFS record (written again), a blank one, or one on
-// the factory key with data in it (the question says what and asks). Bambu,
-// Snapmaker and anything unread are left to be read only; mifareWrite()
-// refuses a Bambu tag on its own as well.
-static bool cfsWritableShown(const Shown& s) {
-  return cfsWritable(g_creality_tags, s.kind == TAG_KIND_MIFARE, s.info.fmt, cfsHeldData(s.uid));
-}
-
 // Erase and write for an NTAG and for a MIFARE tag the CFS write can take.
 // Erasing a MIFARE tag empties its data blocks and keeps its keys
 // (mifareErase()). Any other MIFARE tag can only be read, and the row says so
@@ -504,8 +481,7 @@ static void buildButtons(lv_obj_t* box, const Shown& s) {
   if (!s.reader_ok || !s.uid[0]) return;
   divider(box, TV_DIV2_Y);
 
-  const bool cfs = cfsWritableShown(s);
-  if (s.kind != TAG_KIND_NTAG && !cfs) {
+  if (s.kind != TAG_KIND_NTAG) {
     lv_obj_t* l = lv_label_create(box);
     if (!l) return;
     lv_label_set_text(l, T(STR_TW_ERR_NOT_NTAG));
@@ -522,24 +498,10 @@ static void buildButtons(lv_obj_t* box, const Shown& s) {
   snprintf(erase, sizeof(erase), LV_SYMBOL_TRASH " %s", T(STR_TW_BTN_ERASE));
   button(box, TV_PAD, erase, true, erasable, eraseCb);
 
-  // The same floor the question after a link keeps: an NDEF record does not
-  // fit an NTAG213, and offering it there only ends in "needs 176 bytes".
-  // A CFS record fits every MIFARE Classic 1K.
-  const bool fits = cfs || tagFormatFitsBytes(g_tagwrite_fmt, s.bytes);
   char write[40];
-  if (!s.found)  copyT(write, sizeof(write), STR_TV_NOSPOOL);
-  else if (!fits) copyT(write, sizeof(write), STR_TV_TOOSMALL);
-  else            snprintf(write, sizeof(write), T(STR_TV_WRITE), s.spool_id);
-  button(box, TV_PAD + TV_BTN_W + TV_PAD, write, false, s.found && fits, writeCb);
-}
-
-// The CFS question for the tag on the card, in the words that fit what is on
-// it: a tag of this scale whose spool changed, an original whose serial is not
-// the spool id, any other record, or data under the factory key - all four
-// overwrite. Decided where the tag page decides it (services/cfs_offer).
-// Loop only: the check asks the backend.
-static void askCfsWrite(int spool_id, const Shown& s) {
-  showTagWriteAskPopupFmt(spool_id, TAG_FMT_CREALITY, cfsAskFor(spool_id, s.uid, s.info.fmt));
+  if (!s.found) copyT(write, sizeof(write), STR_TV_NOSPOOL);
+  else          snprintf(write, sizeof(write), T(STR_TV_WRITE), s.spool_id);
+  button(box, TV_PAD + TV_BTN_W + TV_PAD, write, false, s.found, writeCb);
 }
 
 static void build() {
@@ -625,8 +587,7 @@ void handleTagViewDeferredActions() {
     const int id = s_shown.spool_id;
     dropView();
     logSDf("TAGVIEW: write asked, spool %d", id);
-    if (id > 0 && s_shown.kind == TAG_KIND_MIFARE) askCfsWrite(id, s_shown);
-    else if (id > 0)                               showTagWriteAskPopup(id);
+    if (id > 0) showTagWriteAskPopup(id);
     return;
   }
 

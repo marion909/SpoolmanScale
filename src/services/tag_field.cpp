@@ -93,10 +93,8 @@ bool tagFieldHoldsSeveral() {
   // FilaMan carries two native columns since 1.3.1 and has no field to choose,
   // so the source below says nothing about it. Whether this particular server
   // is new enough is not decided here - see the comment in the header.
-  if (backendIsFilaMan()) return true;
   // BamBuddy holds tag_uid and tray_uuid, which is two identities of one chip
   // rather than two chips. A second flange has nowhere to go.
-  if (backendIsBamBuddy()) return false;
 
   // Spoolman. The list field holds several while the switch that appends
   // rather than replaces is on, and that needs nothing from the server.
@@ -246,8 +244,8 @@ const char* tagFormatName(const char* scanned) {
   // be the one this link is made with: only the same UID counts.
   char on_reader[sizeof(g_tag.uid_str)];
   tagUidNormalize(g_tag.uid_str, on_reader, sizeof(on_reader));
-  const bool creality = strcmp(g_tag.decoder, "Creality") == 0 && hex[0] &&
-                        strcmp(hex, on_reader) == 0;
+  const bool creality = false;
+  (void)on_reader;
   // A TigerTag is told by the tag cache, under the same UID.
   char cached[sizeof(g_tag.uid_str)];
   tagUidNormalize(tagCachedUid(), cached, sizeof(cached));

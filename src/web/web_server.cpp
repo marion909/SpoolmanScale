@@ -7,18 +7,13 @@
 #include "app/app_state.h"
 #include "hardware/sd_logger.h"
 #include "services/backend.h"
-#include "services/filaman_api.h"
-#include "services/remote_link.h"
 #include "services/setup_portal.h"
 #include "services/tag_write.h"
 #include "services/user_options.h"
 #include "services/wifi_manager.h"
 #include "web/web_access.h"
-#include "web/web_assets.h"
-#include "web/web_static.h"
-#include "web/web_pages.h"
+#include "web/web_appsync.h"
 #include "web/web_portal.h"
-#include "web/web_shell.h"
 
 // ArduinoJson has to come after lang.h anywhere the T() macro is in scope.
 // Nothing here includes lang.h, so the plain include is safe.
@@ -127,9 +122,6 @@ static bool portal_routes_registered = false;
 
 // True while the scale has to stay reachable for FilaMan's device protocol.
 // In Spoolman and BamBuddy mode this is never true and nothing changes.
-static bool remoteLinkNeedsServer() {
-  return wifi_ok && backendIsFilaMan() && filamanDeviceToken()[0];
-}
 
 // The one condition that decides whether port 80 is open. The master switch
 // owns it; the remote link can force it up on its own, because a user who
@@ -138,59 +130,10 @@ static bool remoteLinkNeedsServer() {
 // that state, so nothing becomes reachable that the switch was meant to
 // close.
 static bool serverShouldRun() {
-  return wifi_ok && (webMasterEnabled() || remoteLinkNeedsServer());
+  return wifi_ok && webMasterEnabled();
 }
 
 static void registerRoutes();
-
-// The origin the configured backend is served from: scheme, host and port,
-// no path, the only form frame-ancestors accepts. Only FilaMan and BamBuddy
-// get one, the two that can show the scale in a frame and the condition the
-// card on the backend page uses: in Spoolman mode nothing embeds, so nothing
-// is allowed to. Empty when the host holds anything a host and port are not
-// made of: the value goes into a response header, where a space or a
-// semicolon would change the policy.
-static String backendFrameOrigin() {
-  if (!backendIsFilaMan() && !backendIsBamBuddy()) return "";
-  String base = backendBaseUrl();
-  base.toLowerCase();
-  String origin;
-  if (base.startsWith("http://") || base.startsWith("https://")) {
-    const int host_start = base.indexOf("://") + 3;   // past "://"
-    const int path_start = base.indexOf('/', host_start);
-    origin = (path_start < 0) ? base : base.substring(0, path_start);
-    if ((int)origin.length() == host_start) origin = "";
-    for (size_t i = host_start; i < origin.length(); i++) {
-      const char c = origin[i];
-      if (!isalnum((unsigned char)c) && c != '.' && c != ':' && c != '-') { origin = ""; break; }
-    }
-  }
-  // Said once per address, not per request: the card on the backend page
-  // promises that exactly this address embeds, so a refused one (an IPv6
-  // literal, an underscore in the name) has to show up in the log.
-  static String refused;
-  if (!origin.length() && base.length() && base != refused) {
-    refused = base;
-    Serial.printf("Frame origin refused, backend address is not host:port: %s\n", base.c_str());
-    logSDf("Frame origin refused, backend address is not host:port: %s", base.c_str());
-  }
-  return origin;
-}
-
-// What frame-ancestors allows, empty for nothing. With "Embed from any
-// address" on, every origin: the backend opened by its name while the scale
-// knows its IP is a different origin to the browser, and the frame would stay
-// empty (issue #78). Still only in FilaMan and BamBuddy mode, and checked
-// before the stored address on purpose: an address the origin check refuses
-// (an IPv6 literal) embeds this way too. Without any backend address there
-// is no backend page to embed in, so the DENY stands as before.
-static String frameAncestors() {
-  if (!backendIsFilaMan() && !backendIsBamBuddy()) return "";
-  const char *base = backendBaseUrl();
-  if (!base || !base[0]) return "";
-  if (g_embed_any) return "*";
-  return backendFrameOrigin();
-}
 
 static void serverEnsureRunning() {
   if (ota_server_running) return;
@@ -257,109 +200,8 @@ bool webServerIsListening() { return ota_server_running; }
 static void registerRoutes() {
   if (routes_registered) return;
   routes_registered = true;
-
-  registerAssetRoutes(ota_server);
-  registerStaticRoutes(ota_server);
-
-  // Every page and every endpoint it owns, straight from the one table. The
-  // page route itself is wrapped here so the gate check and the chrome happen
-  // in one place and cannot be forgotten in a new page.
-  for (size_t i = 0; i < WEB_PAGE_COUNT; i++) {
-    // Captured as a pointer by value, not as a reference to the loop
-    // variable. The descriptor itself lives in ROM either way, but a
-    // by-value pointer says so at the capture and leaves nothing to reason
-    // about once the loop has ended.
-    const WebPage *pg = WEB_PAGES[i];
-    ota_server.on(pg->path, HTTP_GET, [pg]() {
-      // A page that does not apply to this device is absent, not refused:
-      // there is no backend page at all on Spoolman.
-      if (pg->applies && !pg->applies()) {
-        ota_server.send(404, "text/plain", "Not found");
-        return;
-      }
-      if (!webRequire(ota_server, pg->gate, webPageLabel(*pg))) return;
-      String html = webShellHead(webPageLabel(*pg));
-      html += webShellHeader();
-      html += webShellNav(pg->path);
-      html += pg->body();
-      html += webShellFoot();   // links and disclaimer close the page
-      // No page of the scale inside somebody else's frame: a site on the
-      // same network could otherwise lay its own buttons over Flash, Erase or
-      // Restart and have a visitor click them.
-      ota_server.sendHeader("X-Frame-Options", "DENY");
-      // The one exception is a FilaMan or BamBuddy backend set on the scale,
-      // so its sidebar link or plugin page can show it. A browser that
-      // knows frame-ancestors follows it and skips the DENY above; an older
-      // one keeps refusing every frame. "Embed from any address" widens it
-      // to every origin, see frameAncestors().
-      const String frame_origin = frameAncestors();
-      if (frame_origin.length()) {
-        ota_server.sendHeader("Content-Security-Policy", "frame-ancestors " + frame_origin);
-      }
-      ota_server.send(200, "text/html", html);
-    });
-    if (pg->routes) pg->routes(ota_server);
-  }
-
-
-  // The two FilaMan device endpoints. GATE_ALWAYS, the only level that ignores
-  // the master switch: these have to answer whenever the scale is awake, that
-  // is the whole point of keeping the socket up. What the gate does ask is
-  // that the caller is the configured FilaMan server - see webRequire().
-  //
-  // FilaMan sends both fire and forget and waits five seconds, so nothing here
-  // may block. A request is only parked and appLoop() picks it up, because the
-  // NFC bus belongs to the loop task.
-
-  // "Import from tag": whatever is on the reader is sent back on the next tick.
-  ota_server.on("/api/v1/rfid/scan-request", HTTP_POST, []() {
-    if (!webRequire(ota_server, GATE_ALWAYS, "FilaMan")) return;
-    tagScanRequest();
-    ota_server.send(200, "application/json", "{\"status\":\"ok\"}");
-  });
-
-
-  ota_server.on("/api/v1/rfid/write", HTTP_POST, []() {
-    if (!webRequire(ota_server, GATE_ALWAYS, "FilaMan")) return;
-    JsonDocument doc;
-    DeserializationError err = deserializeJson(doc, ota_server.arg("plain"));
-    if (err) {
-      ota_server.send(400, "application/json", "{\"status\":\"error\"}");
-      return;
-    }
-
-    const int spool_id    = doc["spool_id"]    | 0;
-    const int location_id = doc["location_id"] | 0;
-
-    // FilaMan's backend can expand the trigger into a full record before
-    // forwarding it, under either of two protocol names. Keep what it sent:
-    // the server decided what belongs on the tag.
-    //
-    // It only does that with "write extended data" turned on in its admin
-    // settings, which is off by default - so a bare trigger carrying nothing
-    // but the id is the normal case, not an old server. The scale then builds
-    // the record itself from the spool record, the same one the tag page
-    // writes, and the setting stops mattering.
-    const char *proto = doc["protocol"] | "";
-    const bool has_record = !strcmp(proto, "openspool") || !strcmp(proto, "filaman");
-    tagRemotePayloadSet(has_record ? ota_server.arg("plain").c_str() : "",
-                        spool_id);
-
-    if (spool_id > 0) {
-      remoteLinkSetPending(spool_id);
-      ota_server.send(200, "application/json", "{\"status\":\"ok\"}");
-      return;
-    }
-    if (location_id > 0) {
-      // Locations are a FilaMan concept the scale does not handle yet.
-      // Turning the request down beats ignoring it: the web UI would
-      // otherwise poll for a full minute before its own timeout.
-      remote_link_reject_pending = true;
-      ota_server.send(200, "application/json", "{\"status\":\"ok\"}");
-      return;
-    }
-    ota_server.send(400, "application/json", "{\"status\":\"error\"}");
-  });
+  // The App Edition serves no pages: only the app's sync protocol.
+  webAppSyncRoutes(ota_server);
 }
 
 void handleOtaServerClient() {

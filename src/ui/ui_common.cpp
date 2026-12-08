@@ -8,9 +8,6 @@
 #include "hardware/sd_logger.h"
 #include <esp_heap_caps.h>
 #include "app/deferred_actions.h"
-#include "ams_assign_popup.h"
-#include "ams_detail_popup.h"
-#include "climate_screen.h"
 #include "confirm_popup.h"
 #include "info_popup.h"
 #include "second_tag_popup.h"
@@ -20,7 +17,6 @@
 #include "tare_missing_popup.h"
 #include "services/backend.h"
 #include "services/backend_job_rules.h"
-#include "services/filaman_api.h"
 #include "services/settings_registry.h"
 #include "services/user_options.h"
 #include "hardware/scale_state.h"
@@ -45,9 +41,7 @@ bool uiModalWaiting() {
       || isSpoolFlowIdInputOpen()
       || isSpoolFlowLinkEntryOpen()
       || isSecondTagPopupOpen()
-      || isSpoolFlowTagMoveOpen()
-      || isAmsAssignPopupOpen()
-      || isAmsDetailPopupOpen();
+      || isSpoolFlowTagMoveOpen();
 }
 
 // The hue a swatch is drawn in: its own, or glass for a filament that names
@@ -405,30 +399,6 @@ void lvCutRetryReset(LvCutRetry* r) {
   r->tries  = 0;
 }
 
-int filamanStatusStrId(int status_id) {
-  switch (status_id) {
-    case FILAMAN_STATUS_NEW:      return STR_STATUS_NEW;
-    case FILAMAN_STATUS_OPENED:   return STR_STATUS_OPENED;
-    case FILAMAN_STATUS_DRYING:   return STR_STATUS_DRYING;
-    case FILAMAN_STATUS_ACTIVE:   return STR_STATUS_ACTIVE;
-    case FILAMAN_STATUS_EMPTY:    return STR_STATUS_EMPTY;
-    case FILAMAN_STATUS_ARCHIVED: return STR_ARCHIVED;
-    default:                      return STR_STATUS_UNKNOWN;
-  }
-}
-
-uint32_t filamanStatusColor(int status_id) {
-  switch (status_id) {
-    case FILAMAN_STATUS_NEW:      return UI_COL_VALUE_BLUE;
-    case FILAMAN_STATUS_OPENED:   return UI_COL_GOOD;
-    case FILAMAN_STATUS_DRYING:   return UI_COL_WARN;
-    case FILAMAN_STATUS_ACTIVE:   return UI_COL_GOOD;
-    case FILAMAN_STATUS_EMPTY:    return UI_COL_BAD;
-    case FILAMAN_STATUS_ARCHIVED: return UI_COL_ARCHIVED;
-    default:                      return UI_COL_CAPTION;
-  }
-}
-
 // The "?" circle: 34 px, 12 px left of the 44 px close button at x 432.
 static const lv_coord_t HDR_HELP_PX   = 34;
 static const lv_coord_t HDR_HELP_X_PX = 386;
@@ -562,9 +532,7 @@ lv_obj_t* addListSection(lv_obj_t* list, int text_id) {
 // written toggles this replaces called lv_obj_del() straight from the callback
 // - the one thing the project's own rules say never to do.
 static void requestOptionsRebuild() {
-  if (backendIsFilaMan())       show_filaman_options_pending  = true;
-  else if (backendIsBamBuddy()) show_bambuddy_options_pending = true;
-  else                          show_spoolman_options_pending = true;
+  show_spoolman_options_pending = true;
 }
 
 // The scale switch, carried out by the screen rather than by settingSet():
@@ -585,13 +553,8 @@ static void scaleFittedTapped() {
 static void openFromRow(SettingScreen opens) {
   switch (opens) {
     case OPEN_SP_EXTRA_FIELDS: show_extra_fields_pending    = true; break;
-    case OPEN_FLM_FIELDS:      show_filaman_fields_pending  = true; break;
-    case OPEN_AMS_ASSIGN:      show_ams_assign_pending      = true; break;
-    case OPEN_BB_DRIED:        show_bambuddy_dried_pending  = true; break;
     case OPEN_TAG_COMP:        show_tag_comp_pending        = true; break;
-    case OPEN_DRYING:          show_drying_reminder_pending = true; break;
     case OPEN_TAG_WRITE:       show_tagwrite_pending        = true; break;
-    case OPEN_TAG_READ:        show_tagread_pending         = true; break;
     case OPEN_LAST_USED:       show_lastused_pending        = true; break;
     case OPEN_BAG:             show_bag_pending             = true; break;
     case OPEN_CALIBRATE:       show_factor_pending          = true; break;
@@ -659,9 +622,7 @@ lv_obj_t* addSettingRow(lv_obj_t *list, const SettingDesc &s) {
     }
   }
 
-  // Two rows of Spools & scale carry more than the table says: the drying row
-  // the room climate beside its title, the calibration reset the danger tone.
-  if (s.opens == OPEN_DRYING)    climateTileValues(btn);
+  // The calibration reset carries the danger tone.
   if (s.opens == OPEN_CAL_RESET) listBtnTone(btn, TONE_DANGER);
 
   // The descriptor lives in ROM, so the pointer stays valid for as long as the

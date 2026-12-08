@@ -7,7 +7,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "bambu/bambu_catalog.h"
 #include "hardware/flash_log.h"
 #include "hardware/sd_logger.h"
 

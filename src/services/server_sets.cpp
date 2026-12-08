@@ -4,7 +4,6 @@
 
 #include "app/app_state.h"
 #include "hardware/sd_logger.h"
-#include "services/ams_source.h"
 #include "services/app_settings.h"
 #include "services/backend.h"
 #include "services/backend_profiles.h"
@@ -113,9 +112,7 @@ void serverSetParkedLabel(char* out, size_t out_size) {
   if (!out || out_size == 0) return;
   ServerSetView v;
   serverSetRead(true, &v);
-  const char* own = backendIsFilaMan()  ? v.filaman
-                  : backendIsBamBuddy() ? v.bambuddy
-                                        : v.spoolman;
+  const char* own = v.spoolman;
   const char* pick = v.name[0] ? v.name
                    : own[0]    ? own
                    : v.spoolman[0] ? v.spoolman
@@ -176,12 +173,6 @@ static bool swapSlot(SlotIndex i) {
 static void reloadOwners() {
   saveSpoolmanIP(readText(SLOT_SPOOLMAN, false).c_str());
   backendLoadSettings();
-  const String host = readText(SLOT_AMS_HOST, false);
-  const String key  = readText(SLOT_AMS_KEY, false);
-  if (!amsSourceSet(host.c_str(), key.c_str())) {
-    logSDf("Server set: AMS source %s does not fit, switched off", host.c_str());
-    amsSourceSet("", "");
-  }
 }
 
 bool serverSetsSwap() {

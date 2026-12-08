@@ -11,7 +11,6 @@
 #include <cstring>
 #include <esp_heap_caps.h>
 
-#include "bambu/bambu_tag.h"
 #include "hardware/sd_logger.h"
 #include "hardware/lvgl_mem.h"
 #include "services/list_limits.h"
@@ -25,13 +24,11 @@
 #include "services/http_progress.h"
 #include "services/backend_api.h"
 #include "services/server_reach.h"
-#include "services/filaman_api.h"
 #include "services/wifi_manager.h"
 #include "services/spool_cache.h"
 #include "services/tag_spool_match.h"
 #include "lang.h"
 #include "confirm_popup.h"
-#include "status_picker.h"
 #include "tag_display.h"
 #include "ui/main_screen_helpers.h"
 #include "ui/tag_write_popup.h"
@@ -43,8 +40,6 @@
 void showLocationPicker();
 void buildMoreInfoScreen();
 void fetchAndFillLocationList();
-static void applyPickedStatus(int status_id);
-static void openStatusPicker();
 
 static bool show_location_picker_pending = false;
 static bool show_more_info_pending = false;
@@ -56,12 +51,6 @@ static bool g_loc_picker_by_tap = false;
 
 static lv_obj_t *scr_location_picker = nullptr;
 
-// Status picker. The chosen id is parked here rather than acted on in the row
-// callback, so the overlay is gone before anything blocks on the network.
-static bool show_status_picker_pending = false;
-static bool status_apply_pending      = false;
-static bool status_archive_pending    = false;
-static int  status_pick_id            = 0;   // 1..6, or 0 for "cancelled"
 
 // Shared by both confirm buttons of the unlink popup. user_data is 1 for
 // "release the whole binding" and 0 for "only the tag on the scale" - the
@@ -311,21 +300,7 @@ void handleMoreInfoDeferredActions() {
     showMoreInfoScreen();
   }
 
-  if (show_status_picker_pending) {
-    show_status_picker_pending = false;
-    openStatusPicker();
-  }
-  // Both are set by onStatusPicked(), which status_picker.cpp calls a pass
-  // after its overlay is really gone - so the blocking write below never runs
-  // with the picker still on screen.
-  if (status_apply_pending) {
-    status_apply_pending = false;
-    applyPickedStatus(status_pick_id);
-  }
-  if (status_archive_pending) {
-    status_archive_pending = false;
-    showConfirmPopup(T(STR_ARCHIVE_CONFIRM), 3);
-  }
+
 }
 
 // Both pickers, from the one list hideAllOverlays() already is. Neither used
@@ -334,7 +309,6 @@ void hideMoreInfoOverlays() {
   s_loc_target_id = 0;   // a picker left by navigating away wrote nothing
   s_loc_target_clear = false;
   releaseScreen(&scr_location_picker);
-  closeStatusPicker();
   loc_status_obj  = nullptr;
   loc_list_obj    = nullptr;
   loc_cancel_fill = nullptr;
@@ -694,7 +668,7 @@ void fetchAndFillLocationList() {
   // own table also with Spoolman behind it (list_locations filters nothing),
   // and Spooly behind its Spoolman API (04.12.2026: an empty sixth location
   // was listed).
-  if (backendIsFilaMan() || backendIsBamBuddy() || backendProfileId() == BP_SPOOLY) return;
+  if (backendProfileId() == BP_SPOOLY) return;
 
   lv_obj_t *hint_row = lv_obj_create(loc_list_obj);
   lv_obj_set_size(hint_row, 360, 40);
@@ -713,48 +687,6 @@ void fetchAndFillLocationList() {
   lv_label_set_long_mode(hint_lbl, LV_LABEL_LONG_WRAP);
   lv_obj_set_width(hint_lbl, 350);
   lv_obj_center(hint_lbl);
-}
-
-// ── Status Picker (FilaMan only) ────────────────────────────
-// FilaMan's six statuses. Fixed on the server, so the list needs no fetch
-// stage the way the location picker does. The caption and the colour behind
-// each one live in ui_common: the AMS detail card shows the same status, and
-// a second copy of the switch would drift the first time FilaMan adds one.
-
-// Runs from handleMoreInfoDeferredActions(), never from a row callback: it
-// blocks for as long as the server takes.
-static void applyPickedStatus(int status_id) {
-  const char* key = filamanStatusKey(status_id);
-  if (!key || sm_id <= 0) return;
-  if (!wifiManagerIsConnected()) return;
-
-  int code = serverReachNote(backendSetSpoolStatus(cfg_spoolman_base, sm_id, key, 5000), true);
-  logSDf("status: spool %d -> %s HTTP %d", sm_id, key, code);
-  if (code == 200) sm_status_id = status_id;
-  // Rebuilt either way. On failure the chip goes back to showing the truth.
-  show_more_info_pending = true;
-}
-
-// The picker moved to status_picker.cpp when the AMS detail card needed the
-// same one. What stays here is which spool is meant and what the answer does -
-// the archive branch in particular, which tears this screen down first.
-static void onStatusPicked(int status_id) {
-  if (status_id == FILAMAN_STATUS_ARCHIVED) {
-    // Archiving empties the spool, so the detail view behind the picker is
-    // about to be wrong either way. patchArchiveSpool() writes its result onto
-    // the main screen. FilaMan keeps the tag on an archived spool; releasing
-    // it is the question that follows the archive.
-    releaseScreen(&scr_more_info);
-    status_archive_pending = true;
-  } else if (status_id > 0 && status_id != sm_status_id) {
-    status_pick_id = status_id;
-    status_apply_pending = true;
-  }
-}
-
-static void openStatusPicker() {
-  if (!backendIsFilaMan() || !sm_found || sm_id <= 0) return;
-  showStatusPicker(sm_status_id, onStatusPicked);
 }
 
 // The spool's colour beside its material when the tag does not match it.
@@ -833,12 +765,6 @@ void buildMoreInfoScreen() {
   // changing. Spoolman has just archived:bool and BamBuddy just an archive
   // route, and for those the weight popup's reactivate button is the way back,
   // so a chip here would be a second control for a single boolean.
-  if (backendIsFilaMan() && sm_found && sm_id > 0) {
-    buildStatusChip(hdr, 10, 4, sm_status_id, [](lv_event_t *e) {
-      if (!wifiManagerIsConnected()) return;
-      show_status_picker_pending = true;
-    });
-  }
 
   // Close X button - Fix 10: 44x44px proper size
   lv_obj_t *btn_x = lv_btn_create(hdr);
@@ -1010,7 +936,7 @@ void buildMoreInfoScreen() {
     const char* sm = tagSpoolLookupMaterial();
     lv_label_set_text(v2, sm[0] ? sm : "-");
   } else {
-    lv_label_set_text(v2, strlen(g_tag.production_date) > 4 ? g_tag.production_date : "-");
+    lv_label_set_text(v2, "-");
   }
   lv_obj_set_style_text_color(v2, lv_color_hex(
       differs && tagSpoolLookupVerdict().material ? UI_COL_BAD_TEXT : UI_COL_VALUE_BLUE), 0);

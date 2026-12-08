@@ -8,7 +8,6 @@
 #include <string.h>
 #include <time.h>
 
-#include "../bambu/bambu_catalog.h"
 #include "../hardware/flash_log.h"
 #include "../hardware/sd_logger.h"
 #include "filament_db.h"

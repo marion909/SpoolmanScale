@@ -67,15 +67,12 @@ extern bool server_set_swap_pending;
 // The same for new access to the same address (backendApplyAuth()): a screen
 // to clear, and caches that belong to the account left behind.
 extern bool server_access_change_pending;
-extern bool show_filaman_options_pending;
-extern bool show_ams_assign_pending;
 // The AMS view. A flag rather than a direct call because building it ends in
 // an HTTP request, and that must not run inside the LVGL callback that asked
 // for it. Set from wherever a way into the view is offered - the row is two
 // lines, so the place it sits can move without touching anything else.
 extern bool show_ams_view_pending;
 // The same page opened from Settings > Scale, which is where it goes back to.
-extern bool show_ams_view_scale_pending;
 // The AMS button on a device without a load cell, pressed while a spool is
 // shown: assign that spool. FilaMan reports its stored weight to open the
 // window, BamBuddy opens the bay picker - both make requests, so the button
@@ -84,16 +81,10 @@ extern bool ams_main_assign_pending;
 // The tag view, from the NFC chip in the header. A flag like the AMS view's,
 // so the card is built on the loop and never inside the chip's callback.
 extern bool show_tag_view_pending;
-extern bool show_filaman_fields_pending;
-extern bool show_bambuddy_options_pending;
-extern bool show_bambuddy_dried_pending;
 // The companion field picker, opened from the Spoolman options and rebuilt by
-// its own rows after a pick - same shape as show_bambuddy_dried_pending.
 extern bool show_tag_comp_pending;
 // The tag write screen: opened from the scale menu, and re-rendered by its own
-// rows after a pick - same shape as show_bambuddy_dried_pending above.
 extern bool show_tagwrite_pending;
-extern bool show_tagread_pending;
 // Which picker of the tag screens to open (ui/tag_settings_screen.h), 0 none.
 extern uint8_t show_tagpick_pending;
 extern bool show_timezone_pending;
@@ -120,7 +111,6 @@ extern bool show_connection_from_spoolman_pending;
 extern bool show_system_pending;
 extern bool show_ota_pending;
 extern bool show_info_pending;
-extern bool show_drying_reminder_pending;
 // The climate screen: where it is opened from (ClimateScreenFrom, 0 none),
 // and Back on it. The loop replaces the drying reminder in the same pass.
 extern uint8_t show_climate_pending;

@@ -68,7 +68,6 @@ bool webAllowed(WebServer &srv, WebGate g);
 // /api/* request gets a plain 403, told apart by the request path.
 bool webRequire(WebServer &srv, WebGate g, const char *what);
 
-void webSendDisabled(WebServer &srv, const char *what, const char *menu);
 
 // Whether a browser has asked the web interface for anything within the last
 // ms milliseconds. An open status page polls, so a tab left open counts as

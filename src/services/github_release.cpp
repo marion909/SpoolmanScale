@@ -9,7 +9,6 @@
 #include <WiFiClientSecure.h>
 #include <lvgl.h>
 #include <string.h>
-#include "mbedtls/sha256.h"
 
 #include "hardware/sd_logger.h"
 #include "services/asset_digest.h"

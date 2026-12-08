@@ -44,11 +44,6 @@ void backendApplyHost(const char *host);
 bool backendApplyAuth(uint8_t mode, const char *user, const char *secret);
 void backendApplyAccessChange();
 
-// Changing the AMS source beside Spoolman (ams_source.h): a new address, and a
-// new key unless key is nullptr. The presence answer belonged to the old one,
-// so the way into the AMS view is settled again on the next tick. False when a
-// value does not fit; nothing is changed then.
-bool backendApplyAmsSource(const char *host, const char *key);
 
 // Exchanging the active server set for the parked one (services/server_sets.h):
 // every address and credential at once, the mode stays. Lets go of the same

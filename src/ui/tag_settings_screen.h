@@ -18,19 +18,13 @@
 enum TagPicker : uint8_t {
   TAGPICK_NONE = 0,
   TAGPICK_WRITE_MODE,
-  TAGPICK_FORMAT,
-  TAGPICK_TIGER_WEIGHT,
-  TAGPICK_READ_CREALITY,
-  TAGPICK_READ_SNAPMAKER,
 };
 
 void buildTagWriteScreen();
-void buildTagReadScreen();
 
-// Loop task: opens the read screen or a picker a row asked for.
+// Loop task: opens a picker a row asked for.
 void tagSettingsTick();
 
 // The subtitles of the two rows in "Spools & scale": "Ask - TigerTag",
 // "Creality, Snapmaker: Automatic".
 void tagWriteSummary(char* out, size_t n);
-void tagReadSummary(char* out, size_t n);

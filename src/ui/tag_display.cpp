@@ -4,7 +4,6 @@
 #include <Arduino.h>
 #include <lvgl.h>
 
-#include "bambu/bambu_tag.h"
 #include "lang.h"
 #include "main_screen_helpers.h"
 #include "spool_flow.h"

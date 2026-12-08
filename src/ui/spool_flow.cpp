@@ -9,10 +9,6 @@
 #include <cstring>
 
 #include "app_config.h"
-#include "bambu/bambu_catalog.h"
-#include "bambu/bambu_tag.h"
-#include "bambu/material_match.h"
-#include "creality/creality_scan.h"
 #include "hardware/sd_logger.h"
 #include "lang.h"
 #include "services/list_limits.h"
@@ -32,7 +28,6 @@
 #include "ui/list_row.h"
 #include "ui/num_pad.h"
 #include "ui/spool_flow_internal.h"
-#include "services/tag_tiger.h"
 #include "services/tag_write.h"
 #include "services/tag_family.h"
 #include "ui/confirm_popup.h"
@@ -57,6 +52,7 @@
 #include "services/breadcrumb.h"
 #include "services/tag_create_ntag.h"
 #include "services/tag_spool_match.h"
+#include "bambu/material_match.h"
 
 namespace {
 
@@ -583,13 +579,6 @@ LinkFetch fetchAllSpoolsForLink(bool is_bambu, const char* material_filter, bool
     is_bambu, material_filter ? material_filter : "", (int)archived_only);
 
   s_link_article[0] = '\0';
-  BambuCatalogHit hit;
-  if (is_bambu && bambuCatalogFind(g_tag.material_id, g_tag.material_variant_id,
-                                   g_tag.color, &hit)) {
-    snprintf(s_link_article, sizeof(s_link_article), "%s", hit.article);
-    logSDf("link fetch: catalog names article %s (%s %s)", s_link_article,
-           hit.product, hit.color_name);
-  }
 
   JsonDocument filterL;
   JsonArray filterL_arr = filterL.to<JsonArray>();
@@ -1211,12 +1200,6 @@ static void closeLinkOverlays() {
 // handler, and an overlay must never be built out of the callback of the one
 // it covers.
 static int tagwrite_after_link_id = 0;
-// The format that question writes: the setting, or Creality CFS for a blank
-// MIFARE tag (see armLinkFollowUps()).
-static uint8_t tagwrite_after_link_fmt = 0;
-// For a Creality tag that was linked: compare it with the spool before asking
-// (the answer decides between "update", "overwrite" and no question at all).
-static bool tagwrite_after_link_check = false;
 
 // Same idea for the second tag question, and picked up in the same handler -
 // but only once the tag write above is out of the way, or the two would fight
@@ -1329,34 +1312,6 @@ static bool s_last_link_ok = false;
 // and the second tag question. Called by doLinkPatch() for a link from the
 // scale, and from the loop for one that arrived from outside - Spoolman's own
 // web page binding the tag that lies on the reader.
-// The tag just linked is a 4 byte MIFARE tag that nothing could read: not
-// recorded as Creality or Bambu, and not decoded as anything this time either.
-// A CFS tag erased by the scale counts too: it keeps Creality's key but its
-// sector is empty, and the tag view offers it the write as well. Without it,
-// such a tag linked as the second tag of a spool was never written (18.11.2026).
-static bool blankMifareCandidate() {
-  if (strlen(g_tag.uid_str) != 11) return false;
-  unsigned b[4];
-  if (sscanf(g_tag.uid_str, "%2x:%2x:%2x:%2x", &b[0], &b[1], &b[2], &b[3]) != 4) return false;
-  uint8_t uid[4] = {(uint8_t)b[0], (uint8_t)b[1], (uint8_t)b[2], (uint8_t)b[3]};
-  const TagFamily fam = tagFamilyGet(uid);
-  if (fam == TAG_FAMILY_BAMBU) return false;
-  if (fam == TAG_FAMILY_CREALITY && !crealityTagEmpty(uid)) return false;
-  // g_tag can still describe the tag read before (the link entry copies only
-  // the UID over), so its decoder counts only when it is about this UID.
-  if (memcmp(g_tag.uid, uid, 4) == 0 && g_tag.decoder[0]) return false;
-  return true;
-}
-
-// The tag just linked is the Creality tag the poll read: same UID, decoded.
-static bool linkedCrealityTag() {
-  if (strlen(g_tag.uid_str) != 11 || strcmp(g_tag.decoder, "Creality") != 0) return false;
-  unsigned b[4];
-  if (sscanf(g_tag.uid_str, "%2x:%2x:%2x:%2x", &b[0], &b[1], &b[2], &b[3]) != 4) return false;
-  const uint8_t uid[4] = {(uint8_t)b[0], (uint8_t)b[1], (uint8_t)b[2], (uint8_t)b[3]};
-  return memcmp(g_tag.uid, uid, 4) == 0;
-}
-
 static void armLinkFollowUps(int spool_id, bool is_bambu) {
   // The spool is known and an NTAG is lying on the reader, so its data could go
   // onto the tag as well. Four things have to hold before that is worth
@@ -1374,38 +1329,8 @@ static void armLinkFollowUps(int spool_id, bool is_bambu) {
   //    write says what happened either way.
   //  - it is no maker's TigerTag: linking it needed no write, and writing
   //    would cost its signature (tag_tiger.h).
-  if (g_tagwrite_mode != TAGWRITE_OFF && !is_bambu && tagIsWritableNtag() &&
-      !tagOnReaderIsMakersTiger()) {
-    const uint16_t have = tagCachedBytes();
-    const bool fits = tagFormatFitsBytes(g_tagwrite_fmt, have);
-    if (fits) {
-      tagwrite_after_link_id  = spool_id;
-      tagwrite_after_link_fmt = g_tagwrite_fmt;
-      tagwrite_after_link_check = false;
-    }
-    else logSDf("Tag write: not asking, %u bytes on the tag is too small for %s",
-                (unsigned)have, tagFormatLabel(g_tagwrite_fmt));
-  } else if (g_creality_tags && !is_bambu && blankMifareCandidate()) {
-    // A 4 byte MIFARE tag that is neither Creality nor Bambu, linked while
-    // Creality tags are on: most likely a blank sticker on a third party
-    // spool, which the CFS can read once it carries Creality's record. Asked
-    // whatever the write setting says, since that setting is about NTAG
-    // records; mifareWrite() checks for itself that the tag is blank
-    // and leaves anything else alone.
-    logSDf("Tag write: %s may be a blank MIFARE tag, offering Creality CFS",
-           g_tag.uid_str);
-    tagwrite_after_link_id  = spool_id;
-    tagwrite_after_link_fmt = TAG_FMT_CREALITY;
-    tagwrite_after_link_check = false;
-  } else if (g_creality_tags && !is_bambu && linkedCrealityTag()) {
-    // A Creality tag bound to a spool: when the tag describes another
-    // filament - an original tag on a refilled spool, or a tag of ours whose
-    // spool was changed - the next pass offers to write the spool's data.
-    tagwrite_after_link_id    = spool_id;
-    tagwrite_after_link_fmt   = TAG_FMT_CREALITY;
-    tagwrite_after_link_check = true;
-  }
-
+  if (g_tagwrite_mode != TAGWRITE_OFF && !is_bambu && tagIsWritableNtag())
+    tagwrite_after_link_id = spool_id;
   // The tag on the other flange, once the write above has settled. Three
   // conditions, and the order is the cheap ones first: the user asked for the
   // question, this is not itself the answer to one, and the server can hold a
@@ -1425,9 +1350,7 @@ static void armLinkFollowUps(int spool_id, bool is_bambu) {
 static char s_link_uid_hold[24] = "";
 
 void doLinkPatch(int spool_id, bool is_bambu) {
-  // Creality tags only: the weak 4 byte tags this is for are read only with
-  // them on, and with them off a link behaves exactly as before.
-  if (g_creality_tags && !is_bambu && !link_tag_uid[0] && s_link_uid_hold[0]) {
+  if (!is_bambu && !link_tag_uid[0] && s_link_uid_hold[0]) {
     logSDf("Link: %s dropped off the reader while the spool was picked, linking it anyway",
            s_link_uid_hold);
     snprintf(link_tag_uid, sizeof(link_tag_uid), "%s", s_link_uid_hold);
@@ -2287,8 +2210,6 @@ static bool onIdDone(const char *text) {
 // clears the flags.
 static void onIdLeave() {
   lv_obj_t *entry = id_popup_is_copy ? scr_copy_entry : scr_link_entry;
-  if (entry) lv_obj_clear_flag(entry, LV_OBJ_FLAG_HIDDEN);
-  show_id_input_pending = true;
 }
 
 void showIdInputPopup(bool is_bambu, bool is_copy) {
@@ -3837,15 +3758,7 @@ void handleSpoolFlowDeferredActions() {
     // "Always" skips the question, not the answer: the write is parked the same
     // way and its result still appears, because a tag that silently failed to
     // take the record would be the worst of both.
-    // A CFS write is always asked: it changes the tag's keys for good.
-    if (tagwrite_after_link_fmt == TAG_FMT_CREALITY && tagwrite_after_link_check) {
-      tagwrite_after_link_check = false;
-      bool own = false, differs = false, serial_only = false;
-      if (tagCrealityCheck(id, g_tag.uid_str, &own, &differs, &serial_only) && differs)
-        showTagWriteAskPopupFmt(id, TAG_FMT_CREALITY, own ? 1 : (serial_only ? 3 : 2));
-    }
-    else if (tagwrite_after_link_fmt == TAG_FMT_CREALITY)  showTagWriteAskPopupFmt(id, TAG_FMT_CREALITY);
-    else if (g_tagwrite_mode != TAGWRITE_ALWAYS)      showTagWriteAskPopup(id);
+    if (g_tagwrite_mode != TAGWRITE_ALWAYS)            showTagWriteAskPopup(id);
     // "Always" is about the scale's own records: a maker's is asked about,
     // its question says the old content is lost.
     else if (tagOnReaderHoldsForeign()) {

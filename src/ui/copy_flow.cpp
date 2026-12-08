@@ -11,8 +11,6 @@
 
 #include "app_config.h"
 #include "app/backend_switch.h"
-#include "bambu/bambu_tag.h"
-#include "bambu/material_match.h"
 #include "hardware/sd_logger.h"
 #include "lang.h"
 #include "services/backend.h"
@@ -41,6 +39,7 @@
 #include "ui/copy_tagless.h"
 #include "ui/new_spool_done_popup.h"
 #include "app/id_spool.h"
+#include "bambu/material_match.h"
 
 // From ui/spool_flow.cpp, see the same line in spoolman_lookup.cpp: what counts
 // as bound, for the spool cache a download here fills.
