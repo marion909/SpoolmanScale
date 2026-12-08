@@ -13,6 +13,7 @@
 #include "timezone_screen.h"
 #include "theme.h"
 #include "ui/buttons.h"
+#include "ui_common.h"
 
 
 // The screen manages itself rather than living in app_state: it is created
@@ -117,16 +118,17 @@ void showLanguageScreen() {
   lv_obj_set_style_border_width(btn_back, 0, 0);
   lv_obj_t *lbl_bk = lv_label_create(btn_back);
   lv_label_set_text(lbl_bk, LV_SYMBOL_LEFT);
-  lv_obj_set_style_text_color(lbl_bk, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_text_font(lbl_bk, &lv_font_montserrat_ext_18, 0);
   lv_obj_center(lbl_bk);
+  uiHeaderBar(scr);
+  uiHeaderButton(btn_back);
   lv_obj_add_event_cb(btn_back, [](lv_event_t *e){
     closeLanguageScreen();      // asynchronous: this button sits on it
   }, LV_EVENT_CLICKED, NULL);
 
   lv_obj_t *hdr = lv_label_create(scr);
   lv_label_set_text(hdr, T(STR_LANG_SCREEN_TITLE));
-  lv_obj_set_style_text_color(hdr, lv_color_hex(UI_COL_ACCENT), 0);
+  uiHeaderTitle(hdr);
   lv_obj_set_style_text_font(hdr, &lv_font_montserrat_ext_18, 0);
   lv_obj_align(hdr, LV_ALIGN_TOP_MID, 0, 12);
 
@@ -139,6 +141,7 @@ void showLanguageScreen() {
   lv_obj_set_style_text_font(lbl_x, &lv_font_montserrat_ext_18, 0);
   lv_obj_center(lbl_x);
   uiBtnRole(btn_x, BTN_CLOSE);
+  uiHeaderButton(btn_x);
   lv_obj_add_event_cb(btn_x, [](lv_event_t *e){
     closeLanguageScreen();
     showMainScreen();

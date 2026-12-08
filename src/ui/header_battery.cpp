@@ -31,8 +31,9 @@
 #define BAT_GREEN_PCT     45
 #define BAT_YELLOW_PCT    20
 #define BAT_PCT_FULL     100
-// Under a text the fill is drawn at half cover: the number keeps 4.9:1 or more
-// on green and yellow in both themes, and the level still shows. Red stays
+// Under a text the fill is drawn at half cover over the blue header bar: the
+// white number keeps about 4:1 or more on the dark green and amber, and the
+// level still shows. Red stays
 // solid: below BAT_YELLOW_PCT it ends where the centred text begins.
 #define BAT_FILL_OPA_UNDER_TEXT LV_OPA_50
 
@@ -58,14 +59,14 @@ static void drawShell(lv_draw_ctx_t *ctx, const lv_area_t *box) {
   lv_draw_rect_dsc_init(&dsc);
   dsc.bg_opa = LV_OPA_TRANSP;
   dsc.border_width = BAT_BODY_BORDER;
-  dsc.border_color = lv_color_hex(UI_COL_CAPTION);
+  dsc.border_color = lv_color_hex(UI_COL_HDR_INK_SOFT);
   dsc.radius = UI_RADIUS_GAUGE;
   lv_area_t a;
   areaAt(&a, box->x1, box->y1, BAT_BODY_W, BAT_BODY_H);
   lv_draw_rect(ctx, &dsc, &a);
 
   lv_draw_rect_dsc_init(&dsc);
-  dsc.bg_color = lv_color_hex(UI_COL_CAPTION);
+  dsc.bg_color = lv_color_hex(UI_COL_HDR_INK_SOFT);
   dsc.radius = UI_RADIUS_GAUGE_INNER;
   areaAt(&a, box->x1 + BAT_BODY_W, box->y1 + (BAT_BODY_H - BAT_POLE_H) / 2, BAT_POLE_W, BAT_POLE_H);
   lv_draw_rect(ctx, &dsc, &a);
@@ -92,7 +93,7 @@ static void drawText(lv_draw_ctx_t *ctx, const lv_area_t *inner) {
   lv_draw_label_dsc_t dsc;
   lv_draw_label_dsc_init(&dsc);
   dsc.font = &lv_font_montserrat_ext_12;
-  dsc.color = lv_color_hex(UI_COL_INK);
+  dsc.color = lv_color_hex(UI_COL_HDR_INK);
   dsc.letter_space = BAT_TEXT_LETTER_SPACE;
   dsc.align = LV_TEXT_ALIGN_CENTER;
   const lv_coord_t line_h = lv_font_get_line_height(dsc.font);
@@ -132,9 +133,9 @@ static void buildBattery(lv_obj_t *parent) {
 }
 
 static uint32_t levelColour(int pct) {
-  if (pct >= BAT_GREEN_PCT)  return UI_COL_GOOD;
-  if (pct >= BAT_YELLOW_PCT) return UI_COL_WARN;
-  return UI_COL_BAD;
+  if (pct >= BAT_GREEN_PCT)  return UI_COL_HDR_BAT_GOOD;
+  if (pct >= BAT_YELLOW_PCT) return UI_COL_HDR_BAT_WARN;
+  return UI_COL_HDR_BAT_BAD;
 }
 
 // Plugged in (charging, or full with the charger still on): a bolt in front

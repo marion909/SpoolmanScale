@@ -21,6 +21,14 @@ lv_obj_t* addCloseButton(lv_obj_t *parent);
 // itself as a whole (not one page back, that is Back's job) and back to what
 // it was opened from, never to the home screen on its own.
 lv_obj_t* uiPopupCloseX(lv_obj_t* box, lv_event_cb_t cb, void* user_data);
+// The app's blue title bar across the top of a screen, UI_HEADER_H high,
+// behind everything on it. Once per screen: a second call finds the first.
+#define UI_HEADER_H 48
+lv_obj_t* uiHeaderBar(lv_obj_t *scr);
+// A label or a 44 px button that stands on that bar: white, the button
+// without a fill of its own.
+void uiHeaderTitle(lv_obj_t *lbl);
+void uiHeaderButton(lv_obj_t *btn);
 void buildSubHeader(lv_obj_t *parent, const char *title,
                     lv_event_cb_t back_cb, const char *back_hint = nullptr);
 lv_obj_t* buildOverlayScreen();

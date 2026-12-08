@@ -29,9 +29,10 @@ void buildSettingsScreen() {
 
   lv_obj_t *title = lv_label_create(scr_settings);
   lv_label_set_text(title, T(STR_SETTINGS_TITLE));
-  lv_obj_set_style_text_color(title, lv_color_hex(UI_COL_ACCENT), 0);
+  uiHeaderTitle(title);
   lv_obj_set_style_text_font(title, &lv_font_montserrat_ext_18, 0);
   lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 12);
+  uiHeaderBar(scr_settings);
 
   lv_obj_t *btn_x = lv_btn_create(scr_settings);
   lv_obj_set_size(btn_x, 44, 44);
@@ -42,6 +43,7 @@ void buildSettingsScreen() {
   lv_obj_set_style_text_font(lbl_x, &lv_font_montserrat_ext_18, 0);
   lv_obj_center(lbl_x);
   uiBtnRole(btn_x, BTN_CLOSE);
+  uiHeaderButton(btn_x);
   lv_obj_add_event_cb(btn_x, [](lv_event_t *e){ logSD("BTN: Close -> Main"); showMainScreen(); }, LV_EVENT_CLICKED, NULL);
 
   // Names the active backend, so it is copied through backendText first.

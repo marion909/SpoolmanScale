@@ -17,6 +17,7 @@
 #define SETUP_BTN_LABEL_PAD 16   // what a button's label keeps clear of its edges
 
 void setupHeader(lv_obj_t* scr, const char* title, SetupStep step, lv_event_cb_t back_cb) {
+  uiHeaderBar(scr);
   if (back_cb) addBackButton(scr, back_cb);
 
   // A set height, or LV_LABEL_LONG_DOT has nothing to be too long for.
@@ -25,7 +26,7 @@ void setupHeader(lv_obj_t* scr, const char* title, SetupStep step, lv_event_cb_t
   lv_obj_set_size(t, SETUP_TITLE_W, lv_font_get_line_height(UI_FONT_TITLE));
   lv_obj_set_style_text_align(t, LV_TEXT_ALIGN_CENTER, 0);
   lv_obj_set_style_text_font(t, UI_FONT_TITLE, 0);
-  lv_obj_set_style_text_color(t, lv_color_hex(UI_COL_ACCENT), 0);
+  uiHeaderTitle(t);
   lv_label_set_text(t, title);
   lv_obj_align(t, LV_ALIGN_TOP_MID, 0, SETUP_TITLE_Y);
 
@@ -36,7 +37,7 @@ void setupHeader(lv_obj_t* scr, const char* title, SetupStep step, lv_event_cb_t
   lv_obj_t* c = lv_label_create(scr);
   lv_label_set_text(c, buf);
   lv_obj_set_style_text_font(c, UI_FONT_SMALL, 0);
-  lv_obj_set_style_text_color(c, lv_color_hex(UI_COL_INK_SOFT), 0);
+  lv_obj_set_style_text_color(c, lv_color_hex(UI_COL_HDR_INK_SOFT), 0);
   lv_obj_align(c, LV_ALIGN_TOP_RIGHT, SETUP_COUNT_X, SETUP_COUNT_Y);
 }
 

@@ -29,11 +29,11 @@ static void sizeHeaderAddress(const char* text) {
 }
 
 static lv_color_t wifiColor() {
-  if (!wifi_ok) return lv_color_hex(UI_COL_BAD);
+  if (!wifi_ok) return lv_color_hex(UI_COL_HDR_BAD);
   int rssi = wifiManagerRSSI();
-  if (rssi >= -65) return lv_color_hex(UI_COL_GOOD);
-  if (rssi >= -75) return lv_color_hex(UI_COL_WARN);
-  return lv_color_hex(UI_COL_SIGNAL_LOW);
+  if (rssi >= -65) return lv_color_hex(UI_COL_HDR_GOOD);
+  if (rssi >= -75) return lv_color_hex(UI_COL_HDR_WARN);
+  return lv_color_hex(UI_COL_HDR_SIGNAL_LOW);
 }
 
 // Right to left, one gap between neighbours. Fixed offsets were what made the
@@ -117,7 +117,7 @@ void updateHeaderStatus() {
 
   if (lbl_hdr_nfc) {
     lv_label_set_text(lbl_hdr_nfc, nfc_ok ? "NFC" : "NFC!");
-    const lv_color_t c = lv_color_hex(nfc_ok ? UI_COL_GOOD : UI_COL_BAD);
+    const lv_color_t c = lv_color_hex(nfc_ok ? UI_COL_HDR_GOOD : UI_COL_HDR_BAD);
     lv_obj_set_style_text_color(lbl_hdr_nfc, c, 0);
     // The chip's frame follows its label, so a fault shows on the button too.
     if (btn_hdr_nfc) lv_obj_set_style_border_color(btn_hdr_nfc, c, 0);
@@ -134,7 +134,7 @@ void updateHeaderStatus() {
       lv_obj_clear_flag(lbl_hdr_scl, LV_OBJ_FLAG_HIDDEN);
       lv_label_set_text(lbl_hdr_scl, scl_ok ? "SCL" : "SCL!");
       lv_obj_set_style_text_color(lbl_hdr_scl,
-        scl_ok ? lv_color_hex(UI_COL_GOOD) : lv_color_hex(UI_COL_BAD), 0);
+        scl_ok ? lv_color_hex(UI_COL_HDR_GOOD) : lv_color_hex(UI_COL_HDR_BAD), 0);
     }
   }
 
@@ -143,7 +143,7 @@ void updateHeaderStatus() {
   if (lbl_hdr_sm) {
     lv_label_set_text(lbl_hdr_sm, backendBadge());
     lv_obj_set_style_text_color(lbl_hdr_sm,
-      sm_reachable ? lv_color_hex(UI_COL_GOOD) : lv_color_hex(UI_COL_BAD), 0);
+      sm_reachable ? lv_color_hex(UI_COL_HDR_GOOD) : lv_color_hex(UI_COL_HDR_BAD), 0);
   }
 
   if (lbl_sm_cap) {

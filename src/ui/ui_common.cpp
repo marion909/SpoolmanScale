@@ -254,6 +254,44 @@ void markListBtnChosen(lv_obj_t* btn, bool active) {
   lv_obj_set_style_text_font(arr_lbl, UI_FONT_BODY, 0);
 }
 
+lv_obj_t* uiHeaderBar(lv_obj_t *scr) {
+  // Marked with USER_1 and kept as the first child, so a screen whose back
+  // and close button each ask for it still gets one bar.
+  lv_obj_t *first = lv_obj_get_child(scr, 0);
+  if (first && lv_obj_has_flag(first, LV_OBJ_FLAG_USER_1)) return first;
+  lv_obj_t *bar = lv_obj_create(scr);
+  lv_obj_set_size(bar, LV_HOR_RES, UI_HEADER_H);
+  lv_obj_set_pos(bar, 0, 0);
+  lv_obj_set_style_bg_color(bar, lv_color_hex(UI_COL_HDR_BG), 0);
+  lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
+  lv_obj_set_style_border_width(bar, 0, 0);
+  lv_obj_set_style_radius(bar, 0, 0);
+  lv_obj_set_style_pad_all(bar, 0, 0);
+  lv_obj_set_style_shadow_width(bar, 0, 0);
+  lv_obj_clear_flag(bar, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_clear_flag(bar, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_flag(bar, LV_OBJ_FLAG_IGNORE_LAYOUT);
+  lv_obj_add_flag(bar, LV_OBJ_FLAG_USER_1);
+  lv_obj_move_background(bar);
+  return bar;
+}
+
+void uiHeaderTitle(lv_obj_t *lbl) {
+  lv_obj_set_style_text_color(lbl, lv_color_hex(UI_COL_HDR_INK), 0);
+}
+
+void uiHeaderButton(lv_obj_t *btn) {
+  lv_obj_set_style_bg_opa(btn, LV_OPA_TRANSP, 0);
+  lv_obj_set_style_bg_color(btn, lv_color_hex(UI_COL_HDR_PRESS), LV_STATE_PRESSED);
+  lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, LV_STATE_PRESSED);
+  lv_obj_set_style_border_width(btn, 0, 0);
+  lv_obj_set_style_border_width(btn, 0, LV_STATE_PRESSED);
+  lv_obj_set_style_shadow_width(btn, 0, 0);
+  lv_obj_set_style_outline_width(btn, 0, 0);
+  const uint32_t n = lv_obj_get_child_cnt(btn);
+  for (uint32_t i = 0; i < n; i++) uiHeaderTitle(lv_obj_get_child(btn, i));
+}
+
 void addBackButton(lv_obj_t *parent, lv_event_cb_t cb) {
   lv_obj_t *btn = lv_btn_create(parent);
   lv_obj_set_size(btn, 44, 44);
@@ -269,6 +307,8 @@ void addBackButton(lv_obj_t *parent, lv_event_cb_t cb) {
   lv_obj_set_style_text_font(lbl, &lv_font_montserrat_ext_18, 0);
   lv_obj_set_style_text_color(lbl, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_center(lbl);
+  uiHeaderBar(parent);
+  uiHeaderButton(btn);
 }
 
 // The X a screen and a popup share: one look and one size wherever it closes.
@@ -287,6 +327,8 @@ static lv_obj_t* closeX(lv_obj_t* parent, lv_coord_t top) {
 
 lv_obj_t* addCloseButton(lv_obj_t *parent) {
   lv_obj_t *btn = closeX(parent, UI_CLOSE_X_SCREEN_TOP);
+  uiHeaderBar(parent);
+  uiHeaderButton(btn);
   lv_obj_add_event_cb(btn, [](lv_event_t *e){ logSD("BTN: Close -> Main"); showMainScreen(); }, LV_EVENT_CLICKED, NULL);
   return btn;
 }
@@ -331,6 +373,7 @@ void buildSubHeader(lv_obj_t *parent, const char *title,
   lv_obj_set_style_text_color(lbl_title, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_ext_18, 0);
   lv_obj_align(lbl_title, LV_ALIGN_TOP_MID, 0, 12);
+  uiHeaderTitle(lbl_title);
 
   addCloseButton(parent);
 }
@@ -427,9 +470,9 @@ lv_obj_t* addHeaderHelp(lv_obj_t *scr, int title_id, int text_id) {
   lv_obj_set_size(help, HDR_HELP_PX, HDR_HELP_PX);
   lv_obj_set_pos(help, HDR_HELP_X_PX, HDR_HELP_Y_PX);
   lv_obj_set_style_bg_opa(help, LV_OPA_TRANSP, 0);
-  lv_obj_set_style_bg_color(help, lv_color_hex(UI_COL_ROW_PRESS_FILL), LV_STATE_PRESSED);
+  lv_obj_set_style_bg_color(help, lv_color_hex(UI_COL_HDR_PRESS), LV_STATE_PRESSED);
   lv_obj_set_style_bg_opa(help, LV_OPA_COVER, LV_STATE_PRESSED);
-  lv_obj_set_style_border_color(help, lv_color_hex(UI_COL_ACCENT), 0);
+  lv_obj_set_style_border_color(help, lv_color_hex(UI_COL_HDR_INK), 0);
   lv_obj_set_style_border_width(help, 1, 0);
   lv_obj_set_style_radius(help, LV_RADIUS_CIRCLE, 0);
   lv_obj_set_style_shadow_width(help, 0, 0);
@@ -441,7 +484,7 @@ lv_obj_t* addHeaderHelp(lv_obj_t *scr, int title_id, int text_id) {
                       INFO_POPUP_ARG(title_id, text_id));
   lv_obj_t *q = lv_label_create(help);
   lv_label_set_text(q, "?");
-  lv_obj_set_style_text_color(q, lv_color_hex(UI_COL_ACCENT), 0);
+  lv_obj_set_style_text_color(q, lv_color_hex(UI_COL_HDR_INK), 0);
   lv_obj_set_style_text_font(q, &lv_font_montserrat_ext_16, 0);
   lv_obj_align(q, LV_ALIGN_CENTER, 0, 0);
   return help;

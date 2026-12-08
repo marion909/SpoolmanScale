@@ -155,7 +155,7 @@ void buildUI() {
   lv_obj_t *hdr = lv_obj_create(lv_scr_act());
   lv_obj_set_size(hdr, 480, 26);
   lv_obj_set_pos(hdr, 0, 0);
-  lv_obj_set_style_bg_color(hdr, lv_color_hex(UI_COL_GROUND), 0);
+  lv_obj_set_style_bg_color(hdr, lv_color_hex(UI_COL_HDR_BG), 0);
   lv_obj_set_style_border_width(hdr, 0, 0);
   lv_obj_set_style_radius(hdr, 0, 0);
   lv_obj_set_style_pad_all(hdr, 0, 0);
@@ -163,7 +163,7 @@ void buildUI() {
 
   lv_obj_t *hdr_lbl = lv_label_create(hdr);
   lv_label_set_text(hdr_lbl, "Anycubic NFC " FW_VERSION);
-  lv_obj_set_style_text_color(hdr_lbl, lv_color_hex(UI_COL_INK_FAINT), 0);
+  lv_obj_set_style_text_color(hdr_lbl, lv_color_hex(UI_COL_HDR_INK), 0);
   lv_obj_set_style_text_font(hdr_lbl, &lv_font_montserrat_ext_12, 0);
   lv_obj_align(hdr_lbl, LV_ALIGN_LEFT_MID, 8, 0);
   lbl_hdr_title = hdr_lbl;
@@ -173,7 +173,7 @@ void buildUI() {
   // layoutHeaderChips() at the end of this function, not from fixed offsets.
   lbl_hdr_sd = lv_label_create(hdr);
   lv_label_set_text(lbl_hdr_sd, LV_SYMBOL_SD_CARD);
-  lv_obj_set_style_text_color(lbl_hdr_sd, lv_color_hex(UI_COL_CAPTION), 0);
+  lv_obj_set_style_text_color(lbl_hdr_sd, lv_color_hex(UI_COL_HDR_INK_SOFT), 0);
   lv_obj_set_style_text_font(lbl_hdr_sd, &lv_font_montserrat_ext_12, 0);
   if (!sd_available) lv_obj_add_flag(lbl_hdr_sd, LV_OBJ_FLAG_HIDDEN);
 
@@ -203,10 +203,10 @@ void buildUI() {
   lv_obj_set_height(btn_hdr_nfc, HDR_AMS_H);
   lv_obj_set_style_pad_hor(btn_hdr_nfc, HDR_AMS_PAD_X, 0);
   lv_obj_set_style_pad_ver(btn_hdr_nfc, 0, 0);
-  lv_obj_set_style_bg_color(btn_hdr_nfc, lv_color_hex(UI_COL_CHIP), 0);
-  lv_obj_set_style_bg_color(btn_hdr_nfc, lv_color_hex(UI_COL_PRESS_FILL), LV_STATE_PRESSED);
+  lv_obj_set_style_bg_color(btn_hdr_nfc, lv_color_hex(UI_COL_HDR_CHIP), 0);
+  lv_obj_set_style_bg_color(btn_hdr_nfc, lv_color_hex(UI_COL_HDR_PRESS), LV_STATE_PRESSED);
   lv_obj_set_style_border_width(btn_hdr_nfc, 1, 0);
-  lv_obj_set_style_border_color(btn_hdr_nfc, lv_color_hex(UI_COL_RULE), 0);
+  lv_obj_set_style_border_color(btn_hdr_nfc, lv_color_hex(UI_COL_HDR_CHIP_LINE), 0);
   lv_obj_set_style_radius(btn_hdr_nfc, 4, 0);
   lv_obj_set_style_shadow_width(btn_hdr_nfc, 0, 0);
   // The AMS chip's touch pad, for the same reason and with the same ceiling.
@@ -243,10 +243,10 @@ void buildUI() {
   lv_obj_set_height(btn_hdr_ams, HDR_AMS_H);
   lv_obj_set_style_pad_hor(btn_hdr_ams, HDR_AMS_PAD_X, 0);
   lv_obj_set_style_pad_ver(btn_hdr_ams, 0, 0);
-  lv_obj_set_style_bg_color(btn_hdr_ams, lv_color_hex(UI_COL_CHIP), 0);
-  lv_obj_set_style_bg_color(btn_hdr_ams, lv_color_hex(UI_COL_PRESS_FILL), LV_STATE_PRESSED);
+  lv_obj_set_style_bg_color(btn_hdr_ams, lv_color_hex(UI_COL_HDR_CHIP), 0);
+  lv_obj_set_style_bg_color(btn_hdr_ams, lv_color_hex(UI_COL_HDR_PRESS), LV_STATE_PRESSED);
   lv_obj_set_style_border_width(btn_hdr_ams, 1, 0);
-  lv_obj_set_style_border_color(btn_hdr_ams, lv_color_hex(UI_COL_ACCENT), 0);
+  lv_obj_set_style_border_color(btn_hdr_ams, lv_color_hex(UI_COL_HDR_CHIP_LINE), 0);
   lv_obj_set_style_radius(btn_hdr_ams, 4, 0);
   lv_obj_set_style_shadow_width(btn_hdr_ams, 0, 0);
   lv_obj_add_flag(btn_hdr_ams, LV_OBJ_FLAG_HIDDEN);
@@ -260,7 +260,7 @@ void buildUI() {
   }, LV_EVENT_CLICKED, NULL);
   lv_obj_t *lbl_hdr_ams = lv_label_create(btn_hdr_ams);
   lv_label_set_text(lbl_hdr_ams, "AMS");
-  lv_obj_set_style_text_color(lbl_hdr_ams, lv_color_hex(UI_COL_ACCENT), 0);
+  lv_obj_set_style_text_color(lbl_hdr_ams, lv_color_hex(UI_COL_HDR_INK), 0);
   lv_obj_set_style_text_font(lbl_hdr_ams, &lv_font_montserrat_ext_12, 0);
   lv_obj_center(lbl_hdr_ams);
 
