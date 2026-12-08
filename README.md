@@ -6,10 +6,14 @@
 </picture>
 </div>
 
-# SpoolmanScale – App Edition
+# Anycubic NFC Waage – SpoolmanScale App Edition
 
 > [!NOTE]
-> **This is the App Edition**, a fork of [Niko11111/SpoolmanScale](https://github.com/Niko11111/SpoolmanScale) made for the [Anycubic NFC](https://anycubic-nfc.neuhauser.cloud/) app. The scale keeps its inventory in sync with the app over your WiFi; no server is needed. Spoolman stays available as a backend. Label printers, drying/climate and the FilaMan/BamBuddy backends are removed in this edition.
+> **This is the App Edition**, a fork of [Niko11111/SpoolmanScale](https://github.com/Niko11111/SpoolmanScale) made for the [Anycubic NFC](https://anycubic-nfc.neuhauser.cloud/) app. The scale keeps its inventory in sync with the app over your WiFi; no server is needed. The app is the only data source: Spoolman, FilaMan, BamBuddy and Spooly, label printers, drying/climate and the browser interface are removed in this edition.
+>
+> - Setup on the scale: language, WiFi, then **Connect the app** shows the scale's IP address. Enter it in the app under *Settings → Filament scale*; the scale waits for the first sync, then calibration.
+> - Later: *Settings → Connection → App connection* on the scale shows the address and the sync state, and holds the optional sync password.
+> - Languages: German, English and Czech, like the app.
 >
 > - Web flasher: [marion909.github.io/SpoolmanScale](https://marion909.github.io/SpoolmanScale/)
 > - Releases and OTA updates come from [this fork](https://github.com/marion909/SpoolmanScale/releases); versions are named `vX.Y.Z-app`.
